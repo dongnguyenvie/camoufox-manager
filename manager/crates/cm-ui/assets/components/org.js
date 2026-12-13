@@ -67,7 +67,6 @@ I18N.add({
     'org.bulk.proxy': 'Proxy',
     'org.bulk.tag': 'Tags',
     'org.bulk.group': 'Group',
-    'org.bulk.apply': 'Apply',
     'org.bulk.chooseProxy': 'Choose proxy…',
     'org.bulk.pickTitle': 'Choose a proxy',
     'org.bulk.pickHint': 'It is assigned to all {n} selected profile{s} at once. Running profiles are skipped; the proxy applies at their next Start.',
@@ -81,7 +80,6 @@ I18N.add({
     'org.bulk.addTag': 'Add tag',
     'org.bulk.removeTag': 'Remove tag',
     'org.bulk.noTagToRemove': 'No selected profile has a tag',
-    'org.bulk.noProxy': 'No proxy (clear)',
     'org.bulk.usedBy': 'Used by {n} profile{s}',
     'org.bulk.notChecked': 'Not checked',
     'org.bulk.checkFailed': 'Check failed',
@@ -114,7 +112,7 @@ I18N.add({
     'org.guard.why.failed': 'Check failed',
     'org.guard.checkStart': 'Check and start',
     'org.guard.anyway': 'Start anyway',
-    'org.guard.mute': "Don't ask again for this session",
+    'org.guard.mute': "Don't ask again this session",
     'org.guard.checking': 'Checking proxies… {done} of {total}',
     'org.guard.afterCheck': 'Proxy check failed for {bad} of {total} profiles.',
     'org.guard.checkPassed': 'The proxy check passed.',
@@ -175,7 +173,6 @@ I18N.add({
     'org.bulk.proxy': 'Proxy',
     'org.bulk.tag': 'Thẻ',
     'org.bulk.group': 'Nhóm',
-    'org.bulk.apply': 'Áp dụng',
     'org.bulk.chooseProxy': 'Chọn proxy…',
     'org.bulk.pickTitle': 'Chọn proxy',
     'org.bulk.pickHint': 'Proxy được gán ngay cho {n} profile đang chọn. Profile đang chạy được bỏ qua; proxy áp dụng ở lần Start sau.',
@@ -189,7 +186,6 @@ I18N.add({
     'org.bulk.addTag': 'Gắn thẻ',
     'org.bulk.removeTag': 'Gỡ thẻ',
     'org.bulk.noTagToRemove': 'Profile được chọn chưa có thẻ nào',
-    'org.bulk.noProxy': 'Không proxy (bỏ proxy)',
     'org.bulk.usedBy': '{n} profile đang dùng',
     'org.bulk.notChecked': 'Chưa kiểm tra',
     'org.bulk.checkFailed': 'Kiểm tra lỗi',
@@ -530,7 +526,7 @@ CM.components.CmOrgBulk = {
   emits: ['done'],
   setup(props, { emit }) {
     const { ref, reactive, computed, onUnmounted } = Vue;
-    const busy = ref(''), pick = reactive({ proxy: '__', open: false, q: '' });
+    const busy = ref(''), pick = reactive({ open: false, q: '' });
     const confirmDel = ref(false), confirmStart = ref(false), seqOpen = ref(false);
     const results = ref(null), undo = ref(null);
     const guard = reactive({ open: false, checking: false, list: [], rows: [], note: '', bad: false, mute: false }); // rows: [{ p, why }]; note/bad: result of the last check
@@ -591,7 +587,6 @@ CM.components.CmOrgBulk = {
     }
 
     /* ---- Proxy ▾ ---- */
-    const applyProxy = () => { if (pick.proxy !== '__') run('proxy', { proxyId: pick.proxy === '' ? null : +pick.proxy }); };
     const chooseProxy = id => { menu.close(); pick.open = false; run('proxy', { proxyId: id }); };
     const openPick = () => { menu.close(); pick.q = ''; pick.open = true; };
     const openSeq = () => { menu.close(); seqOpen.value = true; };
@@ -659,7 +654,7 @@ CM.components.CmOrgBulk = {
 
     onUnmounted(() => { alive = false; clearTimeout(undoTimer); });
     return { busy, pick, ids, toStart, confirmDel, confirmStart, results, undo, guard, check, progress, seqOpen, seqComp: CM.components.CmAssignSeq || null,
-      run, undoNow, dropUndo, applyProxy, chooseProxy, openPick, openSeq, pickRows, removableTags, startFlow, confirmGo, guardCancel, guardAnswer, whyCount, canCheck, count,
+      run, undoNow, dropUndo, chooseProxy, openPick, openSeq, pickRows, removableTags, startFlow, confirmGo, guardCancel, guardAnswer, whyCount, canCheck, count,
       nameOf, proxyName, stateOf, reason, tagStyle, PANEL, ITEM, OPEN, fmt, CMorg: CM.org, ...menu };
   },
   template: `<div class="mat-panel flex flex-wrap items-center gap-2 mb-2.5 px-3 py-2 rounded-l border border-line text-[13px]">
@@ -672,16 +667,6 @@ CM.components.CmOrgBulk = {
 
     <button type="button" class="btn" :class="open === 'proxy' ? OPEN : ''" :ref="refTo('proxy', 'btn')" aria-haspopup="menu" :aria-expanded="open === 'proxy'" :disabled="!!busy" @click="toggle('proxy', $event)">
       <cm-icon name="network" :size="14"/> {{ t('org.bulk.proxy') }}<cm-icon name="chevron-down" :size="12" class="text-faint -ml-0.5"/></button>
-    <!-- WP-C exports CM.components.CmAssignSeq (props: open, profileIds in pairing order; emits close, done).
-         Until it lands the previous select + Apply pair stays beside the menu as the fallback. -->
-    <template v-if="!seqComp">
-      <select class="input max-w-[200px]" v-model="pick.proxy" :disabled="!!busy" :title="t('org.bulk.action.proxy')">
-        <option value="__" disabled>{{ t('org.bulk.proxy') }}</option>
-        <option value="">{{ t('org.bulk.noProxy') }}</option>
-        <option v-for="x in proxies" :key="x.id" :value="String(x.id)">#{{ x.id }} {{ x.label }}</option>
-      </select>
-      <button type="button" class="btn" :disabled="!!busy || pick.proxy === '__'" @click="applyProxy">{{ t('org.bulk.apply') }}</button>
-    </template>
     <button type="button" class="btn" :class="open === 'tags' ? OPEN : ''" :ref="refTo('tags', 'btn')" aria-haspopup="menu" :aria-expanded="open === 'tags'" :disabled="!!busy" @click="toggle('tags', $event)">
       <cm-icon name="tag" :size="14"/> {{ t('org.bulk.tag') }}<cm-icon name="chevron-down" :size="12" class="text-faint -ml-0.5"/></button>
     <button type="button" class="btn" :class="open === 'group' ? OPEN : ''" :ref="refTo('group', 'btn')" aria-haspopup="menu" :aria-expanded="open === 'group'" :disabled="!!busy" @click="toggle('group', $event)">
