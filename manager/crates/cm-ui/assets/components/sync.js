@@ -186,7 +186,11 @@ I18N.add({
       const canStart = computed(() => picked.value.length > 0 && opt.ack && !starting.value && !plan.value.incompatible);
       const label = (a) => t('sync.act.' + dir.value + '.' + a);
       const statusText = r => t('sync.status.' + dir.value + '.' + r.status, { name: name.value });
-      const statusClass = r => r.status === 'conflict' || r.status === 'unlinked' ? 'text-warn' : r.status === 'identical' ? 'text-faint' : 'text-accent';
+      const statusBadge = r => r.status === 'conflict' || r.status === 'unlinked' ? 'warn' : r.status === 'identical' ? '' : 'accent';
+      const dirOptions = computed(() => [
+        { k: 'pull', t: t('sync.pull', { name: name.value }), icon: 'download' },
+        { k: 'push', t: t('sync.push', { name: name.value }), icon: 'upload' },
+      ]);
 
       const poll = async () => {
         if (!job.value) return;
@@ -228,92 +232,105 @@ I18N.add({
 
       const pct = i => i.total ? Math.min(100, Math.round(i.bytes * 100 / i.total)) : (i.state === 'done' ? 100 : 0);
       const size = b => fmt.size(b);
-      const stateClass = i => i.state === 'done' ? 'text-ok' : i.state === 'failed' ? 'text-bad' : i.state === 'cancelled' || i.state === 'skipped' ? 'text-faint' : 'text-accent';
+      const stateBadge = i => i.state === 'done' ? 'ok' : i.state === 'failed' ? 'bad' : i.state === 'cancelled' || i.state === 'skipped' || i.state === 'queued' ? '' : 'accent';
       const blockedText = r => t('sync.blocked.' + r.blocked.code) + (r.blocked.code === 'incompatible' ? ': ' + r.blocked.detail : '');
 
-      return { dir, plan, loading, error, sel, act, opt, job, starting, name, running, setAct, actionable, picked, canStart, label, statusText, statusClass,
-               start, cancel, back, close, pct, size, stateClass, blockedText };
+      return { dir, dirOptions, plan, loading, error, sel, act, opt, job, starting, name, running, setAct, actionable, picked, canStart, label, statusText, statusBadge,
+               start, cancel, back, close, pct, size, stateBadge, blockedText };
     },
-    template: `<cm-dialog :open="!!device" :title="t('sync.title', { name })" :busy="running" :width="760" @close="close">
+    template: `<cm-dialog :open="!!device" :title="t('sync.title', { name })" icon="sync" :busy="running" :width="760" @close="close">
       <!-- progress / result -->
       <template v-if="job">
-        <div class="flex flex-col gap-2" style="max-height:52vh;overflow:auto">
-          <div v-for="i in job.items" :key="i.profileId" class="border border-line rounded-lg p-2.5 flex flex-col gap-1">
+        <div class="flex flex-col gap-2 max-h-[52vh] overflow-auto">
+          <div v-for="i in job.items" :key="i.profileId" class="bg-panel border border-line rounded-m p-3 flex flex-col gap-1.5 shadow-soft">
             <div class="flex items-center gap-2">
-              <span class="font-semibold text-[13px] truncate min-w-0" style="flex:1">{{ i.name || i.profileId }}</span>
-              <span class="text-xs" :class="stateClass(i)">{{ t('sync.state.' + i.state) }}</span>
+              <span class="font-medium text-[13px] truncate min-w-0 flex-1">{{ i.name || i.profileId }}</span>
+              <span class="badge" :class="stateBadge(i)">{{ t('sync.state.' + i.state) }}</span>
             </div>
-            <div v-if="i.state === 'transferring' || i.state === 'verifying' || i.state === 'applying' || (i.total && i.state === 'done')" class="flex items-center gap-2">
-              <div class="bg-line rounded-full overflow-hidden" style="flex:1;height:6px"><div class="bg-accent" :style="{ width: pct(i) + '%', height: '6px' }"></div></div>
-              <span class="text-xs text-faint tabular-nums">{{ size(i.bytes) }} / {{ size(i.total) }}</span>
+            <div v-if="i.state === 'transferring' || i.state === 'verifying' || i.state === 'applying' || (i.total && i.state === 'done')" class="flex items-center gap-2.5">
+              <div class="bg-panel2 rounded-full overflow-hidden flex-1 h-1.5">
+                <div class="bg-accent h-full rounded-full transition-[width] duration-200" :style="{ width: pct(i) + '%' }"></div>
+              </div>
+              <span class="text-[11.5px] text-faint tabular-nums">{{ size(i.bytes) }} / {{ size(i.total) }}</span>
             </div>
-            <div v-if="i.message" class="text-xs break-words" :class="i.state === 'failed' ? 'text-bad' : 'text-muted'">{{ i.message }}</div>
+            <div v-if="i.message" class="text-[12px] break-words" :class="i.state === 'failed' ? 'text-bad' : 'text-muted'">{{ i.message }}</div>
           </div>
         </div>
-        <div v-if="running && job.cancelling" class="text-xs text-muted">{{ t('sync.cancelling') }}</div>
-        <div v-if="!running" class="text-[13px] font-semibold">{{ t('sync.summary', { done: job.done, failed: job.failed, skipped: job.skipped }) }}</div>
-        <div v-if="!running && job.failed" class="text-xs text-muted">{{ t('sync.retryHint') }}</div>
+        <div v-if="running && job.cancelling" class="text-[12px] text-muted">{{ t('sync.cancelling') }}</div>
+        <div v-if="!running" class="flex items-center gap-2 flex-wrap">
+          <span class="chip">
+            <span class="dot" :class="job.failed ? 'bg-warn' : 'bg-ok'"></span>
+            {{ t('sync.summary', { done: job.done, failed: job.failed, skipped: job.skipped }) }}
+          </span>
+        </div>
+        <div v-if="!running && job.failed" class="text-[12px] text-muted">{{ t('sync.retryHint') }}</div>
       </template>
 
       <!-- choose -->
       <template v-else>
         <div class="flex flex-col gap-1.5">
-          <span class="text-xs text-muted">{{ t('sync.direction') }}</span>
-          <label class="flex items-center gap-2 text-[13px] cursor-pointer"><input type="radio" value="pull" v-model="dir"> {{ t('sync.pull', { name }) }}</label>
-          <label class="flex items-center gap-2 text-[13px] cursor-pointer"><input type="radio" value="push" v-model="dir"> {{ t('sync.push', { name }) }}</label>
+          <span class="text-[12px] font-medium text-muted">{{ t('sync.direction') }}</span>
+          <div class="flex flex-wrap">
+            <cm-segmented v-model="dir" :options="dirOptions" :label="t('sync.direction')"/>
+          </div>
         </div>
-        <div v-if="loading" class="text-[13px] text-muted"><span class="spin"></span> {{ t('sync.loading') }}</div>
-        <div v-if="error" class="text-bad text-[12.5px] break-words">{{ error }}</div>
+        <div v-if="loading" class="flex items-center gap-2 text-[13px] text-muted py-2"><span class="spin"></span> {{ t('sync.loading') }}</div>
+        <div v-if="error" class="banner bad !m-0"><cm-icon name="alert" :size="16"/><div class="break-words">{{ error }}</div></div>
         <template v-if="plan">
-          <div v-if="plan.incompatible" class="banner !m-0"><cm-icon name="alert"/><div>{{ t('sync.incompatible', { reason: plan.incompatible }) }}</div></div>
-          <p v-if="!plan.rows.length" class="m-0 text-[13px] text-muted">{{ t('sync.none') }}</p>
-          <div v-else style="max-height:34vh;overflow:auto">
+          <div v-if="plan.incompatible" class="banner !m-0"><cm-icon name="alert" :size="16"/><div>{{ t('sync.incompatible', { reason: plan.incompatible }) }}</div></div>
+          <div v-if="!plan.rows.length" class="card"><cm-empty icon="sync" :title="t('sync.none')"/></div>
+          <div v-else class="card max-h-[34vh] overflow-auto">
             <table class="list-tbl">
               <thead><tr><th></th><th>{{ t('sync.colProfile') }}</th><th>{{ t('sync.colSize') }}</th><th>{{ t('sync.colStatus') }}</th><th>{{ t('sync.colAction') }}</th></tr></thead>
               <tbody>
                 <tr v-for="r in plan.rows" :key="r.sourceId" :class="actionable(r) ? '' : 'opacity-50'">
                   <td><input type="checkbox" v-model="sel[r.sourceId]" :disabled="!actionable(r) || act[r.sourceId] === 'skip'"></td>
-                  <td>{{ r.name }}<template v-if="r.targetName && r.targetName !== r.name"> <span class="text-xs text-faint">→ {{ r.targetName }}</span></template></td>
-                  <td class="tabular-nums">{{ size(r.size) }}</td>
                   <td>
-                    <span class="text-xs" :class="statusClass(r)">{{ statusText(r) }}</span>
-                    <div v-if="r.blocked" class="text-xs text-warn">{{ blockedText(r) }}</div>
-                    <div v-else-if="r.needsChoice && r.status === 'conflict'" class="text-xs text-faint">{{ t('sync.conflictHint') }}</div>
+                    <span class="font-medium">{{ r.name }}</span>
+                    <template v-if="r.targetName && r.targetName !== r.name">
+                      <span class="inline-flex items-center gap-1 ml-1 text-[12px] text-faint"><cm-icon name="arrow-right" :size="12"/>{{ r.targetName }}</span>
+                    </template>
+                  </td>
+                  <td class="tabular-nums text-[12.5px] text-muted">{{ size(r.size) }}</td>
+                  <td>
+                    <span class="badge" :class="statusBadge(r)">{{ statusText(r) }}</span>
+                    <div v-if="r.blocked" class="text-[11.5px] text-warn mt-0.5">{{ blockedText(r) }}</div>
+                    <div v-else-if="r.needsChoice && r.status === 'conflict'" class="text-[11.5px] text-faint mt-0.5">{{ t('sync.conflictHint') }}</div>
                   </td>
                   <td>
                     <select v-if="actionable(r) && r.actions.length > 1" class="input" :value="act[r.sourceId]" @change="setAct(r, $event.target.value)">
                       <option v-for="a in r.actions" :key="a" :value="a">{{ label(a) }}</option>
                     </select>
-                    <span v-else-if="actionable(r)" class="text-xs">{{ label(r.actions[0]) }}</span>
+                    <span v-else-if="actionable(r)" class="text-[12px] text-muted">{{ label(r.actions[0]) }}</span>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <div class="flex flex-col gap-2">
-            <span class="text-xs text-muted">{{ t('sync.options') }}</span>
+          <div class="kv px-3.5 py-2.5 flex flex-col gap-2">
+            <span class="text-[12px] font-semibold text-muted">{{ t('sync.options') }}</span>
             <cm-switch v-model="opt.proxy" :label="t('sync.proxy')"/>
-            <div v-if="opt.proxy" class="flex flex-col gap-0.5">
+            <div v-if="opt.proxy" class="flex flex-col gap-1 pl-1">
               <cm-switch v-model="opt.password" :label="t('sync.proxyPassword')"/>
-              <span class="text-xs text-faint">{{ t('sync.proxyPasswordHint') }}</span>
+              <span class="text-[11.5px] text-faint">{{ t('sync.proxyPasswordHint') }}</span>
             </div>
           </div>
-          <div class="banner !m-0"><cm-icon name="alert"/><div><b>{{ t('sync.warnTitle') }}.</b> {{ t('sync.warn') }}
+          <div class="banner !m-0"><cm-icon name="alert" :size="16"/><div><b>{{ t('sync.warnTitle') }}.</b> {{ t('sync.warn') }}
             <label class="flex items-center gap-2 mt-1.5 text-[13px] cursor-pointer"><input type="checkbox" v-model="opt.ack"> {{ t('sync.ack') }}</label></div></div>
-          <p class="m-0 text-xs text-faint">{{ t('sync.backup') }}</p>
+          <p class="m-0 text-[11.5px] text-faint">{{ t('sync.backup') }}</p>
         </template>
       </template>
       <template #footer>
         <template v-if="job">
-          <button v-if="running" class="btn btn-stop" :disabled="job.cancelling" @click="cancel">{{ t('sync.cancel') }}</button>
+          <button v-if="running" class="btn btn-danger" :disabled="job.cancelling" @click="cancel">{{ t('sync.cancel') }}</button>
           <button v-else class="btn" @click="back">{{ t('sync.back') }}</button>
           <button class="btn" :disabled="running" @click="close">{{ t('common.close') }}</button>
         </template>
         <template v-else>
-          <span v-if="plan" class="text-xs text-faint" style="margin-right:auto">{{ t('sync.selected', { n: picked.length }) }}</span>
+          <span v-if="plan" class="chip mr-auto tabular-nums">{{ t('sync.selected', { n: picked.length }) }}</span>
           <button class="btn" @click="close">{{ t('common.close') }}</button>
-          <button class="btn btn-start" :disabled="!plan || !canStart" @click="start">
-            <template v-if="starting"><span class="spin"></span></template><template v-else>{{ t('sync.start') }}</template>
+          <button class="btn btn-primary" :disabled="!plan || !canStart" @click="start">
+            <span v-if="starting" class="spin"></span><cm-icon v-else name="sync" :size="14"/> {{ t('sync.start') }}
           </button>
         </template>
       </template>
