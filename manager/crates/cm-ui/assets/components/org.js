@@ -223,13 +223,16 @@ CM.useOrg = function (ctx) {
 };
 
 /* ---------- tag chips ---------- */
+const tagStyle = x => x.color ? { background: `color-mix(in srgb, ${x.color} 14%, transparent)`, color: x.color } : null;
+
 CM.components.CmOrgTags = {
   props: { id: String },
-  setup(props) { return { list: Vue.computed(() => tagsOf(props.id)) }; },
+  setup(props) { return { list: Vue.computed(() => tagsOf(props.id)), tagStyle }; },
   template: `<span class="inline-flex items-center gap-1">
-    <span v-for="x in list" :key="x.id" class="inline-flex items-center gap-1 px-[7px] rounded-full bg-panel2 border border-line text-[11px] leading-[18px]" :title="x.name">
-      <span class="size-[7px] rounded-full bg-faint" :style="x.color ? { background: x.color } : null"></span>{{ x.name }}
-    </span>
+    <span v-for="x in list" :key="x.id"
+          class="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-full text-[11px] font-medium whitespace-nowrap"
+          :class="x.color ? '' : 'bg-panel2 text-muted'"
+          :style="tagStyle(x)" :title="x.name">{{ x.name }}</span>
     <span v-if="!list.length" class="text-faint">—</span>
   </span>`,
 };
@@ -269,37 +272,37 @@ CM.components.CmOrgBar = {
     return { cur, save, nameInput, OSES, pick, openSave, doSave, del, CMorg: CM.org };
   },
   template: `<div class="flex flex-wrap items-center gap-2 mb-2.5">
-    <select class="input !py-1 !text-[12.5px] max-w-[190px]" :value="cur" @change="pick" :title="t('org.view')">
+    <select class="input max-w-[190px]" :value="cur" @change="pick" :title="t('org.view')">
       <option value="">{{ t('org.viewNone') }}</option>
       <option v-for="v in CMorg.views" :key="v.id" :value="v.id">{{ v.name }}</option>
     </select>
-    <button class="btn !py-1 !text-[12.5px]" :title="t('org.viewSaveTitle')" @click="openSave">{{ t('org.viewSave') }}</button>
-    <button v-if="cur" class="icon-btn" :title="t('org.viewDelete')" @click="del"><cm-icon name="trash" :size="15" /></button>
-    <span class="w-px h-5 bg-line mx-1"></span>
-    <select class="input !py-1 !text-[12.5px]" v-model="orgx.of.tag" :title="t('org.filter.tag')">
+    <button class="btn" :title="t('org.viewSaveTitle')" @click="openSave">{{ t('org.viewSave') }}</button>
+    <button v-if="cur" class="icon-btn danger" :title="t('org.viewDelete')" @click="del"><cm-icon name="trash" :size="15"/></button>
+    <span class="w-px h-5 bg-line mx-0.5"></span>
+    <select class="input" v-model="orgx.of.tag" :title="t('org.filter.tag')">
       <option value="">{{ t('org.filter.anyTag') }}</option>
       <option v-for="x in CMorg.tags" :key="x.id" :value="String(x.id)">{{ x.name }}</option>
     </select>
-    <select class="input !py-1 !text-[12.5px]" v-model="orgx.of.group" :title="t('org.filter.group')">
+    <select class="input" v-model="orgx.of.group" :title="t('org.filter.group')">
       <option value="">{{ t('org.filter.anyGroup') }}</option>
       <option value="none">{{ t('org.filter.noGroup') }}</option>
       <option v-for="g in CMorg.groups" :key="g.id" :value="String(g.id)">{{ g.name }}</option>
     </select>
-    <select class="input !py-1 !text-[12.5px]" v-model="orgx.of.os" :title="t('org.filter.os')">
+    <select class="input" v-model="orgx.of.os" :title="t('org.filter.os')">
       <option value="">{{ t('org.filter.anyOs') }}</option>
       <option v-for="x in OSES" :key="x.k" :value="x.k">{{ x.t }}</option>
     </select>
-    <button v-if="orgx.filtering.value" class="icon-btn !text-[12px]" @click="orgx.clearFilters()">✕ {{ t('org.filter.clear') }}</button>
+    <button v-if="orgx.filtering.value" class="btn btn-plain btn-sm text-muted" @click="orgx.clearFilters()"><cm-icon name="x" :size="13"/> {{ t('org.filter.clear') }}</button>
     <div class="flex-1"></div>
-    <button class="btn !py-1 !text-[12.5px]" @click="$emit('manage')">{{ t('org.manage') }}</button>
+    <button class="btn btn-plain" @click="$emit('manage')"><cm-icon name="tag" :size="14"/> {{ t('org.manage') }}</button>
 
-    <cm-dialog :open="save.open" :title="t('org.viewSave')" :busy="save.busy" @close="save.open = false">
+    <cm-dialog :open="save.open" :title="t('org.viewSave')" icon="filter" :busy="save.busy" @close="save.open = false">
       <form id="save-view" @submit.prevent="doSave">
         <cm-field :label="t('org.viewName')"><input ref="nameInput" class="input" v-model="save.name" maxlength="60" autocomplete="off"></cm-field>
       </form>
       <template #footer>
         <button type="button" class="btn" @click="save.open = false">{{ t('common.cancel') }}</button>
-        <button type="submit" form="save-view" class="btn btn-start" :disabled="save.busy || !save.name.trim()">{{ t('common.save') }}</button>
+        <button type="submit" form="save-view" class="btn btn-primary" :disabled="save.busy || !save.name.trim()">{{ t('common.save') }}</button>
       </template>
     </cm-dialog>
   </div>`,
@@ -334,48 +337,48 @@ CM.components.CmOrgBulk = {
     const reason = r => t('org.bulk.reason.' + (r.reason || 'error'));
     return { busy, pick, ids, confirmDel, results, run, applyProxy, applyGroup, nameOf, reason, CMorg: CM.org };
   },
-  template: `<div class="flex flex-wrap items-center gap-2 mb-2.5 px-3 py-2 rounded-xl border border-accent/40 bg-accent2/50 text-[12.5px]">
-    <b>{{ t('org.selected', { n: ids.length }) }}</b>
-    <button class="icon-btn" :title="t('org.clear')" @click="orgx.clearChecked()">✕</button>
-    <span class="w-px h-5 bg-line mx-1"></span>
-    <button class="btn btn-start !min-w-0 !py-1" :disabled="!!busy || !providerAvailable" @click="run('start')"><span v-if="busy === 'start'" class="spin"></span><template v-else>▶</template> {{ t('org.bulk.start') }}</button>
-    <button class="btn btn-stop !min-w-0 !py-1" :disabled="!!busy" @click="run('stop')"><span v-if="busy === 'stop'" class="spin"></span><template v-else>■</template> {{ t('org.bulk.stop') }}</button>
-    <span class="w-px h-5 bg-line mx-1"></span>
-    <select class="input !py-1 !text-[12.5px] max-w-[200px]" v-model="pick.proxy">
+  template: `<div class="mat-panel flex flex-wrap items-center gap-2 mb-2.5 px-3 py-2 rounded-l border border-line text-[13px]">
+    <span class="badge accent tabular-nums">{{ t('org.selected', { n: ids.length }) }}</span>
+    <button class="icon-btn" :title="t('org.clear')" @click="orgx.clearChecked()"><cm-icon name="x" :size="14"/></button>
+    <span class="w-px h-5 bg-line mx-0.5"></span>
+    <button class="btn btn-primary !min-w-0" :disabled="!!busy || !providerAvailable" @click="run('start')"><span v-if="busy === 'start'" class="spin"></span><cm-icon v-else name="play" :size="13"/> {{ t('org.bulk.start') }}</button>
+    <button class="btn" :disabled="!!busy" @click="run('stop')"><span v-if="busy === 'stop'" class="spin"></span><cm-icon v-else name="stop" :size="12"/> {{ t('org.bulk.stop') }}</button>
+    <span class="w-px h-5 bg-line mx-0.5"></span>
+    <select class="input max-w-[200px]" v-model="pick.proxy">
       <option value="__" disabled>{{ t('org.bulk.proxy') }}</option>
       <option value="">{{ t('org.bulk.noProxy') }}</option>
       <option v-for="x in proxies" :key="x.id" :value="String(x.id)">#{{ x.id }} {{ x.label }}</option>
     </select>
-    <button class="btn !py-1" :disabled="!!busy || pick.proxy === '__'" @click="applyProxy">{{ t('org.bulk.apply') }}</button>
-    <select class="input !py-1 !text-[12.5px]" v-model="pick.tag">
+    <button class="btn" :disabled="!!busy || pick.proxy === '__'" @click="applyProxy">{{ t('org.bulk.apply') }}</button>
+    <select class="input" v-model="pick.tag">
       <option value="" disabled>{{ t('org.bulk.tag') }}</option>
       <option v-for="x in CMorg.tags" :key="x.id" :value="String(x.id)">{{ x.name }}</option>
     </select>
-    <button class="btn !py-1" :disabled="!!busy || !pick.tag" @click="run('tag', { tagId: +pick.tag })">＋ {{ t('org.bulk.addTag') }}</button>
-    <button class="btn !py-1" :disabled="!!busy || !pick.tag" @click="run('untag', { tagId: +pick.tag })">－ {{ t('org.bulk.removeTag') }}</button>
-    <select class="input !py-1 !text-[12.5px]" v-model="pick.group">
+    <button class="btn" :disabled="!!busy || !pick.tag" @click="run('tag', { tagId: +pick.tag })"><cm-icon name="plus" :size="13"/> {{ t('org.bulk.addTag') }}</button>
+    <button class="btn" :disabled="!!busy || !pick.tag" @click="run('untag', { tagId: +pick.tag })"><cm-icon name="minus" :size="13"/> {{ t('org.bulk.removeTag') }}</button>
+    <select class="input" v-model="pick.group">
       <option value="__" disabled>{{ t('org.bulk.group') }}</option>
       <option value="">{{ t('org.noGroup') }}</option>
       <option v-for="g in CMorg.groups" :key="g.id" :value="String(g.id)">{{ g.name }}</option>
     </select>
-    <button class="btn !py-1" :disabled="!!busy || pick.group === '__'" @click="applyGroup">{{ t('org.bulk.apply') }}</button>
+    <button class="btn" :disabled="!!busy || pick.group === '__'" @click="applyGroup">{{ t('org.bulk.apply') }}</button>
     <div class="flex-1"></div>
-    <button class="btn btn-stop !min-w-0 !py-1" :disabled="!!busy" @click="confirmDel = true"><cm-icon name="trash" /> {{ t('org.bulk.delete') }}</button>
+    <button class="btn btn-plain text-bad hover:bg-bad/10" :disabled="!!busy" @click="confirmDel = true"><cm-icon name="trash" :size="14"/> {{ t('org.bulk.delete') }}</button>
 
-    <cm-dialog :open="confirmDel" :title="t('org.bulk.deleteTitle', { n: ids.length })" :busy="busy === 'delete'" @close="confirmDel = false">
+    <cm-dialog :open="confirmDel" :title="t('org.bulk.deleteTitle', { n: ids.length })" icon="trash" :busy="busy === 'delete'" @close="confirmDel = false">
       <p class="m-0 text-[13px] text-muted">{{ t('org.bulk.deleteBody') }}</p>
       <template #footer>
         <button class="btn" :disabled="busy === 'delete'" @click="confirmDel = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn-stop" :disabled="busy === 'delete'" @click="run('delete')"><span v-if="busy === 'delete'" class="spin"></span><template v-else>{{ t('common.delete') }}</template></button>
+        <button class="btn btn-danger" :disabled="busy === 'delete'" @click="run('delete')"><span v-if="busy === 'delete'" class="spin"></span><template v-else>{{ t('common.delete') }}</template></button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="!!results" :title="results ? t('org.bulk.resultsTitle', { action: results.label }) : ''" :width="460" @close="results = null">
-      <div v-if="results" class="max-h-[50vh] overflow-auto text-[13px] flex flex-col gap-1">
-        <div v-for="r in results.results" :key="r.profileId" class="flex gap-2">
-          <span :class="r.ok ? 'text-ok' : 'text-bad'">{{ r.ok ? '✓' : '✗' }}</span>
-          <span class="font-semibold">{{ nameOf(r.profileId) }}</span>
-          <span class="text-muted truncate" :title="r.error">{{ r.ok ? t('org.bulk.ok') : (r.error && r.error !== r.reason ? r.error : reason(r)) }}</span>
+    <cm-dialog :open="!!results" :title="results ? t('org.bulk.resultsTitle', { action: results.label }) : ''" icon="list" :width="460" @close="results = null">
+      <div v-if="results" class="kv max-h-[50vh] overflow-auto text-[13px]">
+        <div v-for="r in results.results" :key="r.profileId" class="flex items-center gap-2.5 px-3.5 py-2 border-b border-line last:border-b-0">
+          <cm-icon :name="r.ok ? 'check-circle' : 'x-circle'" :size="15" :class="r.ok ? 'text-ok' : 'text-bad'"/>
+          <span class="font-semibold text-ink">{{ nameOf(r.profileId) }}</span>
+          <span class="text-muted truncate flex-1 text-right" :title="r.error">{{ r.ok ? t('org.bulk.ok') : (r.error && r.error !== r.reason ? r.error : reason(r)) }}</span>
         </div>
       </div>
       <template #footer><button class="btn" @click="results = null">{{ t('common.close') }}</button></template>
@@ -414,36 +417,43 @@ CM.components.CmOrgManage = {
       if (editing.name.trim() && editing.name.trim() !== g.name) await call('/api/groups/' + g.id, 'PUT', { name: editing.name });
       editing.id = null;
     }
-    return { nt, ng, arm, editing, addTag, addGroup, remove, rename, CMorg: CM.org };
+    return { nt, ng, arm, editing, addTag, addGroup, remove, rename, tagStyle, CMorg: CM.org };
   },
-  template: `<cm-dialog :open="open" :title="t('org.manageTitle')" :width="460" @close="$emit('close')">
-    <div class="flex flex-col gap-4 text-[13px]">
+  template: `<cm-dialog :open="open" :title="t('org.manageTitle')" icon="tag" :width="460" @close="$emit('close')">
+    <div class="flex flex-col gap-4 text-[13px] max-h-[68vh] overflow-auto">
       <section class="flex flex-col gap-2">
-        <h3 class="m-0 text-[12px] uppercase tracking-wider text-faint">{{ t('org.tags') }}</h3>
-        <div v-if="!CMorg.tags.length" class="text-muted">{{ t('org.noTags') }}</div>
-        <div v-for="x in CMorg.tags" :key="x.id" class="flex items-center gap-2">
-          <span class="size-3 rounded-full bg-faint" :style="x.color ? { background: x.color } : null"></span>
-          <span class="flex-1 truncate">{{ x.name }}</span>
-          <button class="btn !py-0.5 !text-[12px]" :class="arm === 'tag:' + x.id ? '!bg-bad !text-white' : ''" :title="t('org.deleteTagHint')" @click="remove('tag', x.id)">{{ arm === 'tag:' + x.id ? t('org.confirmDelete') : t('common.delete') }}</button>
+        <h3 class="section-title !mb-0">{{ t('org.tags') }}</h3>
+        <div class="kv">
+          <div v-if="!CMorg.tags.length" class="px-3.5 py-2.5 text-[12.5px] text-muted">{{ t('org.noTags') }}</div>
+          <div v-for="x in CMorg.tags" :key="x.id" class="flex items-center gap-2.5 px-3.5 py-2 border-b border-line last:border-b-0">
+            <span class="inline-flex items-center gap-1 h-[20px] px-2 rounded-full text-[11.5px] font-medium truncate"
+                  :class="x.color ? '' : 'bg-panel2 text-muted'" :style="tagStyle(x)">{{ x.name }}</span>
+            <div class="flex-1"></div>
+            <button v-if="arm === 'tag:' + x.id" class="btn btn-danger btn-sm !min-w-0" :title="t('org.deleteTagHint')" @click="remove('tag', x.id)">{{ t('org.confirmDelete') }}</button>
+            <button v-else class="icon-btn danger" :title="t('org.deleteTagHint')" @click="remove('tag', x.id)"><cm-icon name="trash" :size="15"/></button>
+          </div>
         </div>
         <form class="flex items-center gap-2" @submit.prevent="addTag">
-          <input type="color" v-model="nt.color" class="w-8 h-8 p-0.5 border border-line rounded-lg bg-panel cursor-pointer" :title="t('org.tagColor')">
+          <input type="color" v-model="nt.color" class="size-7 p-0.5 border border-line rounded-s bg-panel cursor-pointer shrink-0" :title="t('org.tagColor')">
           <input class="input flex-1" v-model="nt.name" maxlength="60" :placeholder="t('org.newTag')" autocomplete="off">
-          <button class="btn" :disabled="!nt.name.trim()">{{ t('org.add') }}</button>
+          <button class="btn" :disabled="!nt.name.trim()"><cm-icon name="plus" :size="14"/> {{ t('org.add') }}</button>
         </form>
       </section>
       <section class="flex flex-col gap-2">
-        <h3 class="m-0 text-[12px] uppercase tracking-wider text-faint">{{ t('org.groups') }}</h3>
-        <div v-if="!CMorg.groups.length" class="text-muted">{{ t('org.noGroups') }}</div>
-        <div v-for="g in CMorg.groups" :key="g.id" class="flex items-center gap-2">
-          <input v-if="editing.id === g.id" class="input flex-1 !py-1" v-model="editing.name" maxlength="60" @keydown.enter="rename(g)" @keydown.esc="editing.id = null" @blur="rename(g)" autofocus>
-          <span v-else class="flex-1 truncate">{{ g.name }}</span>
-          <button class="btn !py-0.5 !text-[12px]" @click="editing.id = g.id; editing.name = g.name">{{ t('org.rename') }}</button>
-          <button class="btn !py-0.5 !text-[12px]" :class="arm === 'group:' + g.id ? '!bg-bad !text-white' : ''" :title="t('org.deleteGroupHint')" @click="remove('group', g.id)">{{ arm === 'group:' + g.id ? t('org.confirmDelete') : t('common.delete') }}</button>
+        <h3 class="section-title !mb-0">{{ t('org.groups') }}</h3>
+        <div class="kv">
+          <div v-if="!CMorg.groups.length" class="px-3.5 py-2.5 text-[12.5px] text-muted">{{ t('org.noGroups') }}</div>
+          <div v-for="g in CMorg.groups" :key="g.id" class="flex items-center gap-2 px-3.5 py-2 border-b border-line last:border-b-0">
+            <input v-if="editing.id === g.id" class="input flex-1" v-model="editing.name" maxlength="60" @keydown.enter="rename(g)" @keydown.esc="editing.id = null" @blur="rename(g)" autofocus>
+            <span v-else class="flex-1 truncate text-ink">{{ g.name }}</span>
+            <button class="icon-btn" :title="t('org.rename')" @click="editing.id = g.id; editing.name = g.name"><cm-icon name="pencil" :size="15"/></button>
+            <button v-if="arm === 'group:' + g.id" class="btn btn-danger btn-sm !min-w-0" :title="t('org.deleteGroupHint')" @click="remove('group', g.id)">{{ t('org.confirmDelete') }}</button>
+            <button v-else class="icon-btn danger" :title="t('org.deleteGroupHint')" @click="remove('group', g.id)"><cm-icon name="trash" :size="15"/></button>
+          </div>
         </div>
         <form class="flex items-center gap-2" @submit.prevent="addGroup">
           <input class="input flex-1" v-model="ng.name" maxlength="60" :placeholder="t('org.newGroup')" autocomplete="off">
-          <button class="btn" :disabled="!ng.name.trim()">{{ t('org.add') }}</button>
+          <button class="btn" :disabled="!ng.name.trim()"><cm-icon name="plus" :size="14"/> {{ t('org.add') }}</button>
         </form>
       </section>
     </div>

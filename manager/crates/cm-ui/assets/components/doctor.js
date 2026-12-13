@@ -89,6 +89,8 @@ CM.components.CmDoctor = {
     const report = Vue.ref(null);
     const busy = Vue.ref(false);
     const failed = Vue.ref('');
+    const copied = Vue.ref(false);
+    let copyTimer = null;
 
     const run = async () => {
       busy.value = true; failed.value = '';
@@ -106,39 +108,50 @@ CM.components.CmDoctor = {
         document.body.appendChild(ta); ta.select();
         try { document.execCommand('copy'); } finally { ta.remove(); }
       }
+      copied.value = true;
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => { copied.value = false; }, 1500);
       toast(t('doctor.copied'));
     };
+    Vue.onUnmounted(() => clearTimeout(copyTimer));
     const label = (prefix, key, fallback) => { const k = prefix + key, s = t(k); return s === k ? fallback : s; };
     return {
-      report, busy, failed, run, copy,
+      report, busy, failed, copied, run, copy,
       title: c => label('doctor.check.', c.id, c.id),
       fix: c => c.fix ? label('doctor.fix.', c.fix, c.hint || '') : '',
-      dot: c => c.status === 'ok' ? 'bg-ok' : c.status === 'warn' ? 'bg-warn' : 'bg-bad',
+      icon: c => c.status === 'ok' ? 'check-circle' : c.status === 'warn' ? 'alert' : 'x-circle',
+      tone: c => c.status === 'ok' ? 'text-ok' : c.status === 'warn' ? 'text-warn' : 'text-bad',
+      badge: c => c.status === 'ok' ? 'ok' : c.status === 'warn' ? 'warn' : 'bad',
       statusText: c => t('doctor.status.' + c.status),
     };
   },
   template: `<section>
     <h2 class="section-title">{{ t('doctor.title') }}</h2>
-    <p class="m-0 text-[13px] text-muted" style="margin-bottom:8px">{{ t('doctor.intro') }}</p>
-    <div class="flex items-center gap-2 flex-wrap" style="margin-bottom:10px">
-      <button class="btn btn-start" :disabled="busy" @click="run"><i v-if="busy" class="spin"></i>{{ busy ? t('doctor.running') : t('doctor.run') }}</button>
-      <button class="btn" :disabled="!report" @click="copy"><cm-icon name="copy" :size="14"/> {{ t('doctor.copy') }}</button>
-      <span v-if="report" class="text-[13px] text-muted">{{ t('doctor.summary', report.summary) }}</span>
+    <p class="m-0 mb-2 text-[13px] text-muted">{{ t('doctor.intro') }}</p>
+    <div class="flex items-center gap-2 flex-wrap mb-2.5">
+      <button class="btn btn-primary" :disabled="busy" @click="run">
+        <span v-if="busy" class="spin"></span><cm-icon v-else :name="report ? 'refresh' : 'tools'" :size="14"/>
+        {{ busy ? t('doctor.running') : t('doctor.run') }}
+      </button>
+      <button class="btn" :disabled="!report" @click="copy">
+        <cm-icon :name="copied ? 'check' : 'copy'" :size="14"/> {{ t('doctor.copy') }}
+      </button>
+      <span v-if="report" class="text-[12.5px] text-muted tabular-nums">{{ t('doctor.summary', report.summary) }}</span>
     </div>
-    <p v-if="failed" class="m-0 text-[13px] text-bad" style="margin-bottom:8px">{{ t('common.loadFailed', { msg: failed }) }}</p>
+    <div v-if="failed" class="banner bad"><cm-icon name="x-circle" :size="16" class="mt-0.5"/><span>{{ t('common.loadFailed', { msg: failed }) }}</span></div>
     <div v-if="report" class="kv">
-      <div v-for="c in report.checks" :key="c.id" class="flex gap-3 px-4 py-3 border-b border-line last:border-b-0">
-        <i class="dot" :class="dot(c)" style="margin-top:6px" :title="statusText(c)"></i>
+      <div v-for="c in report.checks" :key="c.id" class="flex items-start gap-3 px-3.5 py-3 border-b border-line last:border-b-0">
+        <cm-icon :name="icon(c)" :size="17" class="mt-0.5" :class="tone(c)" :title="statusText(c)"/>
         <div class="min-w-0 flex-1 flex flex-col gap-1">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[13.5px] font-semibold">{{ title(c) }}</span>
-            <span class="chip" :class="c.status === 'fail' ? 'text-bad' : c.status === 'warn' ? 'text-warn' : ''">{{ statusText(c) }}</span>
+            <span class="text-[13px] font-semibold text-ink">{{ title(c) }}</span>
+            <span class="badge" :class="badge(c)">{{ statusText(c) }}</span>
           </div>
           <span class="text-[12.5px] text-muted break-words">{{ c.detail }}</span>
-          <span v-if="c.fix" class="text-[12.5px] break-words"><b>{{ t('doctor.fixLabel') }}:</b> {{ fix(c) }}</span>
+          <span v-if="c.fix" class="text-[12.5px] text-ink break-words"><span class="font-semibold">{{ t('doctor.fixLabel') }}:</span> {{ fix(c) }}</span>
         </div>
       </div>
     </div>
-    <p class="m-0 text-xs text-faint" style="margin-top:8px">{{ t('doctor.privacy') }}</p>
+    <p class="m-0 mt-2 text-[11.5px] text-faint">{{ t('doctor.privacy') }}</p>
   </section>`,
 };

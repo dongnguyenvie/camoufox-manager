@@ -130,7 +130,7 @@ I18N.add({
       const actionable = computed(() => (im.preview ? im.preview.summary.create + im.preview.summary.update : 0));
       const fieldName = f => t('sheets.f.' + f);
       const val = v => (v == null || v === '' ? t('sheets.empty') : v);
-      const cls = a => ({ create: 'text-ok', update: 'text-accent', unchanged: 'text-faint', error: 'text-bad' }[a] || '');
+      const cls = a => ({ create: 'ok', update: 'accent', unchanged: '', error: 'bad' }[a] || '');
 
       async function check() {
         if (!im.file) { im.error = t('sheets.noFile'); return; }
@@ -160,84 +160,91 @@ I18N.add({
 
       return { ex, im, openImport, rows, actionable, fieldName, val, cls, check, apply };
     },
-    template: `      <button class="btn" :title="t('sheets.exportTitle')" @click="ex.open = true">⤓ {{ t('sheets.export') }}</button>
-      <button class="btn" :title="t('sheets.importTitle')" @click="openImport">⤒ {{ t('sheets.import') }}</button>
+    template: `      <button class="btn" :title="t('sheets.exportTitle')" @click="ex.open = true"><cm-icon name="download" :size="15"/> {{ t('sheets.export') }}</button>
+      <button class="btn" :title="t('sheets.importTitle')" @click="openImport"><cm-icon name="upload" :size="15"/> {{ t('sheets.import') }}</button>
 
       <!-- export -->
-      <cm-dialog :open="ex.open" :title="t('sheets.exportDlg')" :width="440" @close="ex.open = false">
+      <cm-dialog :open="ex.open" :title="t('sheets.exportDlg')" icon="download" :width="440" @close="ex.open = false">
         <p class="m-0 text-[13px] text-muted">{{ t('sheets.exportBody') }}</p>
-        <div class="flex gap-2">
-          <a class="btn btn-start" href="/api/sheets/export?format=xlsx" download>{{ t('sheets.exportXlsx') }}</a>
-          <a class="btn" href="/api/sheets/export?format=csv" download>{{ t('sheets.exportCsv') }}</a>
+        <div class="flex flex-wrap gap-2">
+          <a class="btn btn-primary no-underline" href="/api/sheets/export?format=xlsx" download><cm-icon name="download" :size="14"/> {{ t('sheets.exportXlsx') }}</a>
+          <a class="btn no-underline" href="/api/sheets/export?format=csv" download><cm-icon name="download" :size="14"/> {{ t('sheets.exportCsv') }}</a>
         </div>
         <template #footer><button class="btn" @click="ex.open = false">{{ t('common.close') }}</button></template>
       </cm-dialog>
 
       <!-- import -->
-      <cm-dialog :open="im.open" :title="t('sheets.importDlg')" :busy="im.busy" :width="860" @close="im.open = false">
+      <cm-dialog :open="im.open" :title="t('sheets.importDlg')" icon="upload" :busy="im.busy" :width="860" @close="im.open = false">
         <p v-if="!im.preview && !im.result" class="m-0 text-[13px] text-muted">{{ t('sheets.importBody') }}</p>
         <template v-if="!im.result">
           <cm-field :label="t('sheets.file')">
-            <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="input" :disabled="im.busy" @change="im.file = $event.target.files[0] || null; im.preview = null; im.error = ''">
+            <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="input !h-auto py-1 text-[12.5px]" :disabled="im.busy" @change="im.file = $event.target.files[0] || null; im.preview = null; im.error = ''">
           </cm-field>
           <div>
             <cm-switch v-model="im.createMissing" :label="t('sheets.createMissing')"/>
-            <div class="text-[12px] text-faint mt-1">{{ t('sheets.createMissingHint') }}</div>
+            <div class="text-[11.5px] text-faint mt-1">{{ t('sheets.createMissingHint') }}</div>
           </div>
         </template>
-        <div v-if="im.error" class="text-bad text-[12.5px] break-words">{{ im.error }}</div>
+        <div v-if="im.error" class="banner bad !mb-0"><cm-icon name="x-circle" :size="16" class="mt-0.5"/><span class="break-words">{{ im.error }}</span></div>
 
         <template v-if="im.preview && !im.result">
-          <div class="text-[13px] font-semibold">{{ t('sheets.summary', im.preview.summary) }}</div>
-          <div v-if="im.preview.newGroups.length" class="text-[12.5px] text-muted">{{ t('sheets.newGroups', { list: im.preview.newGroups.join(', ') }) }}</div>
-          <div v-if="im.preview.newTags.length" class="text-[12.5px] text-muted">{{ t('sheets.newTags', { list: im.preview.newTags.join(', ') }) }}</div>
-          <div v-if="im.preview.ignoredColumns.length" class="text-[12.5px] text-faint">{{ t('sheets.ignored', { list: im.preview.ignoredColumns.join(', ') }) }}</div>
-          <div v-if="im.preview.summary.errors" class="text-[12.5px] text-warn">{{ t('sheets.skipNote') }}</div>
-          <label class="flex items-center gap-2 text-[12.5px] text-muted"><input type="checkbox" v-model="im.showUnchanged"> {{ t('sheets.showUnchanged') }}</label>
-          <div class="border border-line rounded-lg overflow-auto" style="max-height: 46vh">
-            <table class="w-full text-[12.5px] border-collapse">
-              <thead class="sticky top-0 bg-panel">
-                <tr class="text-left text-faint">
-                  <th class="px-2 py-1.5 font-medium w-14">{{ t('sheets.col.row') }}</th>
-                  <th class="px-2 py-1.5 font-medium w-24">{{ t('sheets.col.action') }}</th>
-                  <th class="px-2 py-1.5 font-medium w-48">{{ t('sheets.col.profile') }}</th>
-                  <th class="px-2 py-1.5 font-medium">{{ t('sheets.col.changes') }}</th>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-[13px] font-semibold tabular-nums">{{ t('sheets.summary', im.preview.summary) }}</div>
+            <cm-switch v-model="im.showUnchanged" :label="t('sheets.showUnchanged')"/>
+          </div>
+          <div v-if="im.preview.newGroups.length || im.preview.newTags.length || im.preview.ignoredColumns.length" class="flex flex-col gap-0.5 text-[12px]">
+            <div v-if="im.preview.newGroups.length" class="text-muted">{{ t('sheets.newGroups', { list: im.preview.newGroups.join(', ') }) }}</div>
+            <div v-if="im.preview.newTags.length" class="text-muted">{{ t('sheets.newTags', { list: im.preview.newTags.join(', ') }) }}</div>
+            <div v-if="im.preview.ignoredColumns.length" class="text-faint">{{ t('sheets.ignored', { list: im.preview.ignoredColumns.join(', ') }) }}</div>
+          </div>
+          <div v-if="im.preview.summary.errors" class="banner !mb-0"><cm-icon name="alert" :size="16" class="mt-0.5"/><span>{{ t('sheets.skipNote') }}</span></div>
+          <div class="card overflow-auto" style="max-height: 46vh">
+            <table class="list-tbl">
+              <thead>
+                <tr>
+                  <th class="w-16">{{ t('sheets.col.row') }}</th>
+                  <th class="w-28">{{ t('sheets.col.action') }}</th>
+                  <th class="w-48">{{ t('sheets.col.profile') }}</th>
+                  <th>{{ t('sheets.col.changes') }}</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="r in rows" :key="r.row" class="border-t border-line align-top">
-                  <td class="px-2 py-1.5 mono">{{ r.row }}</td>
-                  <td class="px-2 py-1.5 font-semibold" :class="cls(r.action)">{{ t('sheets.action.' + r.action) }}</td>
-                  <td class="px-2 py-1.5 break-words">{{ r.name || '—' }}<div v-if="r.profileId" class="mono text-faint text-[11px]">{{ r.profileId }}</div></td>
-                  <td class="px-2 py-1.5">
+                <tr v-for="r in rows" :key="r.row" class="align-top">
+                  <td class="font-mono text-[11.5px] text-faint tabular-nums">{{ r.row }}</td>
+                  <td><span class="badge" :class="cls(r.action)">{{ t('sheets.action.' + r.action) }}</span></td>
+                  <td class="break-words font-medium">{{ r.name || '—' }}<div v-if="r.profileId" class="font-mono text-faint text-[11px] font-normal">{{ r.profileId }}</div></td>
+                  <td class="text-[12.5px]">
                     <div v-if="r.action === 'create'" class="text-muted">{{ t('sheets.newMachine') }}</div>
-                    <div v-for="c in r.changes" :key="c.field"><span class="text-faint">{{ fieldName(c.field) }}:</span> <span v-if="r.action !== 'create'" class="text-muted">{{ val(c.before) }} → </span><b>{{ val(c.after) }}</b></div>
-                    <div v-for="(msg, f) in r.errors" :key="'e' + f" class="text-bad"><span>{{ fieldName(f) }}:</span> {{ msg }}</div>
+                    <div v-for="c in r.changes" :key="c.field"><span class="text-muted">{{ fieldName(c.field) }}:</span> <template v-if="r.action !== 'create'"><span class="text-muted">{{ val(c.before) }}</span><cm-icon name="arrow-right" :size="12" class="inline align-[-2px] mx-1 text-faint"/></template><span class="font-semibold text-ink">{{ val(c.after) }}</span></div>
+                    <div v-for="(msg, f) in r.errors" :key="'e' + f" class="text-bad"><span class="font-medium">{{ fieldName(f) }}:</span> {{ msg }}</div>
                     <div v-for="w in r.warnings" :key="w" class="text-warn">{{ t('sheets.warn.' + w) }}</div>
                   </td>
                 </tr>
-                <tr v-if="!rows.length"><td colspan="4" class="px-2 py-3 text-faint">{{ t('sheets.nothing') }}</td></tr>
+                <tr v-if="!rows.length"><td colspan="4" class="text-center text-muted py-6">{{ t('sheets.nothing') }}</td></tr>
               </tbody>
             </table>
           </div>
         </template>
 
-        <div v-if="im.result" class="text-[12.5px] flex flex-col gap-1">
-          <div class="text-ok font-semibold">{{ t('sheets.applied', im.result) }}</div>
-          <template v-if="im.result.failed.length">
-            <div class="text-bad">{{ t('sheets.failedRows') }}</div>
-            <div v-for="f in im.result.failed" :key="f.row" class="text-bad break-words">{{ t('sheets.col.row') }} {{ f.row }}: {{ f.error }}</div>
-          </template>
+        <div v-if="im.result" class="flex flex-col gap-2 text-[13px]">
+          <div class="flex items-center gap-2 text-ok font-semibold"><cm-icon name="check-circle" :size="16"/><span>{{ t('sheets.applied', im.result) }}</span></div>
+          <div v-if="im.result.failed.length" class="banner bad !mb-0">
+            <cm-icon name="x-circle" :size="16" class="mt-0.5"/>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span class="font-semibold">{{ t('sheets.failedRows') }}</span>
+              <span v-for="f in im.result.failed" :key="f.row" class="text-[12.5px] break-words">{{ t('sheets.col.row') }} {{ f.row }}: {{ f.error }}</span>
+            </div>
+          </div>
         </div>
 
         <template #footer>
           <button class="btn" :disabled="im.busy" @click="im.open = false">{{ t('common.close') }}</button>
           <template v-if="!im.result">
             <button class="btn" :disabled="im.busy || !im.file" @click="check">
-              <template v-if="im.busy && !im.preview"><span class="spin"></span> {{ t('sheets.checking') }}</template><template v-else>{{ t('sheets.check') }}</template>
+              <template v-if="im.busy && !im.preview"><span class="spin"></span> {{ t('sheets.checking') }}</template><template v-else><cm-icon name="search" :size="14"/> {{ t('sheets.check') }}</template>
             </button>
-            <button class="btn btn-start" :disabled="im.busy || !im.preview || !actionable" @click="apply">
-              <template v-if="im.busy && im.preview"><span class="spin"></span> {{ t('sheets.applying') }}</template><template v-else>{{ t('sheets.apply') }}</template>
+            <button class="btn btn-primary" :disabled="im.busy || !im.preview || !actionable" @click="apply">
+              <template v-if="im.busy && im.preview"><span class="spin"></span> {{ t('sheets.applying') }}</template><template v-else><cm-icon name="check" :size="14"/> {{ t('sheets.apply') }}</template>
             </button>
           </template>
         </template>
