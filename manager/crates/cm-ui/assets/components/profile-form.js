@@ -14,6 +14,8 @@ I18N.add({
     'profileform.section.display': 'Screen and window',
     'profileform.section.region': 'Region',
     'profileform.section.network': 'Proxy and WebRTC',
+    'profileform.tab.network': 'Network',
+    'profileform.tab.advanced': 'Advanced',
     'profileform.proxy': 'Proxy',
     'profileform.proxyHint': 'From the Proxy library. Applies at the next Start; timezone, locale and geo follow it.',
     'profileform.proxyStopFirst': 'Stop the profile before changing its proxy.',
@@ -106,6 +108,8 @@ I18N.add({
     'profileform.section.display': 'Màn hình và cửa sổ',
     'profileform.section.region': 'Vùng',
     'profileform.section.network': 'Proxy và WebRTC',
+    'profileform.tab.network': 'Mạng',
+    'profileform.tab.advanced': 'Nâng cao',
     'profileform.proxy': 'Proxy',
     'profileform.proxyHint': 'Lấy từ thư viện Proxy. Áp dụng ở lần Start sau; múi giờ, ngôn ngữ và vị trí theo proxy.',
     'profileform.proxyStopFirst': 'Stop profile trước khi đổi proxy.',
@@ -199,6 +203,16 @@ const osLabel = k => OSES.find(o => o.k === k)?.t || k;
 const WEBRTC = ['replace', 'real', 'forward', 'none'];
 const COMMON_LOCALES = ['en-US', 'en-GB', 'de-DE', 'fr-FR', 'es-ES', 'it-IT', 'pt-BR', 'nl-NL', 'pl-PL', 'ru-RU', 'tr-TR', 'ja-JP', 'ko-KR', 'zh-CN', 'vi-VN', 'th-TH', 'id-ID'];
 const timezones = () => { try { return Intl.supportedValuesOf('timeZone'); } catch (_) { return []; } };
+const TABS = [
+  { k: 'general', l: 'profileform.section.general' },
+  { k: 'fingerprint', l: 'profileform.section.fingerprint' },
+  { k: 'network', l: 'profileform.tab.network' },
+  { k: 'advanced', l: 'profileform.tab.advanced' },
+];
+const browserOf = ua => {
+  const m = /Chrome\/(\d+)/.exec(ua || '') || /Firefox\/(\d+)/.exec(ua || '');
+  return m ? (m[0].startsWith('Chrome') ? 'Chrome ' : 'Firefox ') + m[1] : '';
+};
 
 CM.components.CmProfileForm = {
   props: { open: Boolean, profile: Object },
@@ -207,7 +221,7 @@ CM.components.CmProfileForm = {
     const { reactive, ref, computed, watch } = Vue;
     const f = reactive({ name: '', notes: '', os: 'win', startUrl: '', screen: '', window: '', locale: '', timezone: '', webrtc: 'replace', fonts: '', humanize: false, blockLocal: true, canvas: 'stable', data: { passwords: true, history: true, cache: true, siteStorage: true }, prefs: [], bookmarks: [], proxyId: '', proxyLine: '' });
     const view = ref(null);          // snapshot shown in the machine panel (replaced after a regenerate)
-    const busy = ref(false), error = ref(''), osPrompt = ref(false);
+    const busy = ref(false), error = ref(''), osPrompt = ref(false), tab = ref('general');
     const regen = reactive({ open: false, os: 'win', busy: false });
 
     function seed(p) {
@@ -227,7 +241,7 @@ CM.components.CmProfileForm = {
     // The watched value is a primitive (id while open), so a poll that swaps the profile object
     // for a fresh copy of the same profile does not retrigger it.
     watch(() => (props.open && props.profile ? props.profile.id : null), id => {
-      if (id) { seed(props.profile); loadProxies(); }
+      if (id) { tab.value = 'general'; seed(props.profile); loadProxies(); }
       osPrompt.value = false; regen.open = false;
     }, { immediate: true });
 
@@ -258,6 +272,10 @@ CM.components.CmProfileForm = {
         ['profileform.m.gpu', [m.webglVendor, m.webglRenderer].filter(Boolean).join(' / ')],
         ['profileform.m.fonts', m.fonts], ['profileform.m.language', m.language],
       ].filter(r => r[1] !== undefined && r[1] !== null && r[1] !== '');
+    });
+    const machineSummary = computed(() => {
+      const m = fp.value;
+      return [osLabel(view.value?.os), browserOf(m.userAgent), m.resolution, m.cpu ? m.cpu + ' CPU' : ''].filter(Boolean).join(' · ');
     });
     const osFrom = computed(() => osLabel(props.profile?.os));
     const osTo = computed(() => osLabel(f.os));
@@ -347,157 +365,209 @@ CM.components.CmProfileForm = {
       regen.busy = false;
     }
 
-    return { f, proxies, OSES, WEBRTC, COMMON_LOCALES, tzList, busy, error, osPrompt, regen, running, fp, view, addPref, bmFile, bmBusy, addBookmark, addDefaultBookmarks, importBookmarks, machineRows, tzPlaceholder, localePlaceholder, osFrom, osTo, save, openRegen, regenerate };
+    return { f, proxies, OSES, WEBRTC, COMMON_LOCALES, TABS, tab, tzList, busy, error, osPrompt, regen, running, fp, view, addPref, bmFile, bmBusy, addBookmark, addDefaultBookmarks, importBookmarks, machineRows, machineSummary, tzPlaceholder, localePlaceholder, osFrom, osTo, save, openRegen, regenerate };
   },
   template: `<div>
-    <cm-dialog :open="open && !regen.open && !osPrompt" :title="t('profileform.title')" :busy="busy" :width="680" @close="$emit('close')">
-      <div v-if="running" class="banner !m-0"><cm-icon name="alert"/><div>{{ t('profileform.running') }}</div></div>
-      <form id="profile-form" class="flex flex-col gap-4 max-h-[68vh] overflow-auto pr-1" @submit.prevent="save()">
-        <fieldset class="m-0 p-0 border-0 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <legend class="col-span-full text-[11px] uppercase tracking-wide text-faint font-semibold mb-1 p-0">{{ t('profileform.section.general') }}</legend>
-          <cm-field :label="t('profileform.name')"><input class="input" v-model="f.name" maxlength="80" autocomplete="off"></cm-field>
-          <cm-field :label="t('profileform.os')" :hint="t('profileform.osHint')">
-            <select class="input" v-model="f.os"><option v-for="x in OSES" :key="x.k" :value="x.k">{{ x.t }}</option></select>
-          </cm-field>
-          <cm-field class="col-span-full" :label="t('profileform.notes')"><textarea class="input" rows="2" v-model="f.notes" maxlength="2000"></textarea></cm-field>
-          <cm-field class="col-span-full" :label="t('profileform.startUrl')" :hint="t('profileform.startUrlHint')">
-            <input class="input" v-model="f.startUrl" placeholder="https://" autocomplete="off" spellcheck="false">
-          </cm-field>
-        </fieldset>
+    <cm-dialog :open="open && !regen.open && !osPrompt" :title="view ? t('profileform.title') + ' · ' + view.name : t('profileform.title')" icon="sliders" :busy="busy" :width="680" @close="$emit('close')">
+      <div v-if="running" class="banner !m-0"><cm-icon name="alert" class="shrink-0 mt-0.5"/><div>{{ t('profileform.running') }}</div></div>
+      <div class="seg self-start" role="tablist" :aria-label="t('profileform.title')">
+        <button v-for="tb in TABS" :key="tb.k" type="button" role="tab" :class="{ on: tab === tb.k }" :aria-selected="tab === tb.k" :aria-pressed="tab === tb.k" @click="tab = tb.k">{{ t(tb.l) }}</button>
+      </div>
+      <form id="profile-form" class="flex flex-col gap-4 max-h-[60vh] overflow-auto px-1 -mx-1 py-0.5" @submit.prevent="save()">
+        <!-- General -->
+        <div v-show="tab === 'general'" class="flex flex-col gap-4">
+          <fieldset class="m-0 p-0 border-0 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+            <cm-field :label="t('profileform.name')"><input class="input" v-model="f.name" maxlength="80" autocomplete="off"></cm-field>
+            <cm-field :label="t('profileform.os')" :hint="t('profileform.osHint')">
+              <select class="input" v-model="f.os"><option v-for="x in OSES" :key="x.k" :value="x.k">{{ x.t }}</option></select>
+            </cm-field>
+            <cm-field class="col-span-full" :label="t('profileform.startUrl')" :hint="t('profileform.startUrlHint')">
+              <input class="input" v-model="f.startUrl" placeholder="https://" autocomplete="off" spellcheck="false">
+            </cm-field>
+            <cm-field class="col-span-full" :label="t('profileform.notes')"><textarea class="input" rows="3" v-model="f.notes" maxlength="2000"></textarea></cm-field>
+          </fieldset>
 
-        <fieldset class="m-0 p-0 border-0 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <legend class="col-span-full text-[11px] uppercase tracking-wide text-faint font-semibold mb-1 p-0">{{ t('profileform.section.network') }}</legend>
-          <cm-field class="col-span-full" :label="t('profileform.proxy')" :hint="running ? t('profileform.proxyStopFirst') : t('profileform.proxyHint')">
-            <select class="input" v-model="f.proxyId" :disabled="running">
-              <option value="">{{ t('proxies.none') }}</option>
-              <option v-for="x in proxies" :key="x.id" :value="String(x.id)">#{{ x.id }} {{ x.name && x.name !== x.label ? x.name + ' · ' : '' }}{{ x.label }}{{ x.geo ? ' · ' + x.geo.countryCode : '' }}</option>
-              <option value="new">{{ t('proxies.newOption') }}</option>
-            </select>
-          </cm-field>
-          <cm-field v-if="f.proxyId === 'new'" class="col-span-full" :label="t('proxies.newLine')" :hint="t('proxies.newLineHint')">
-            <input class="input mono" v-model="f.proxyLine" placeholder="1.2.3.4:8080:user:pass" autocomplete="off" spellcheck="false">
-          </cm-field>
-          <cm-field class="col-span-full" :label="t('profileform.webrtc')">
-            <select class="input" v-model="f.webrtc"><option v-for="m in WEBRTC" :key="m" :value="m">{{ t('profileform.webrtc.' + m) }}</option></select>
-          </cm-field>
-        </fieldset>
-
-        <fieldset class="m-0 p-0 border-0 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <legend class="col-span-full text-[11px] uppercase tracking-wide text-faint font-semibold mb-1 p-0">{{ t('profileform.section.display') }}</legend>
-          <cm-field :label="t('profileform.screen')" :hint="t('profileform.screenHint', { res: fp.resolution || '—' })">
-            <input class="input mono" v-model="f.screen" :placeholder="fp.resolution || '1920x1080'" autocomplete="off" spellcheck="false">
-          </cm-field>
-          <cm-field :label="t('profileform.window')" :hint="t('profileform.windowHint')">
-            <input class="input mono" v-model="f.window" placeholder="1280x800" autocomplete="off" spellcheck="false">
-          </cm-field>
-        </fieldset>
-
-        <fieldset class="m-0 p-0 border-0 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <legend class="col-span-full text-[11px] uppercase tracking-wide text-faint font-semibold mb-1 p-0">{{ t('profileform.section.region') }}</legend>
-          <cm-field :label="t('profileform.locale')" :hint="t('profileform.localeHint')">
-            <input class="input mono" v-model="f.locale" list="pf-locales" :placeholder="localePlaceholder" autocomplete="off" spellcheck="false">
-          </cm-field>
-          <cm-field :label="t('profileform.timezone')" :hint="t('profileform.timezoneHint')">
-            <input class="input mono" v-model="f.timezone" list="pf-timezones" :placeholder="tzPlaceholder" autocomplete="off" spellcheck="false">
-          </cm-field>
-          <datalist id="pf-locales"><option v-for="l in COMMON_LOCALES" :key="l" :value="l"></option></datalist>
-          <datalist id="pf-timezones"><option v-for="z in tzList" :key="z" :value="z"></option></datalist>
-        </fieldset>
-
-        <fieldset class="m-0 p-0 border-0 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <legend class="col-span-full text-[11px] uppercase tracking-wide text-faint font-semibold mb-1 p-0">{{ t('profileform.section.fingerprint') }}</legend>
-          <cm-field class="col-span-full" :label="t('profileform.canvas')" :hint="t('profileform.canvasHint')">
-            <select class="input" v-model="f.canvas">
-              <option value="stable">{{ t('profileform.canvas.stable') }}</option>
-              <option value="native">{{ t('profileform.canvas.native') }}</option>
-              <option value="random">{{ t('profileform.canvas.random') }}</option>
-            </select>
-          </cm-field>
-          <cm-field class="col-span-full" :label="t('profileform.fonts')" :hint="t('profileform.fontsHint', { n: fp.fonts ?? 0 })">
-            <textarea class="input mono" rows="3" v-model="f.fonts" spellcheck="false"></textarea>
-          </cm-field>
-          <div class="col-span-full"><cm-switch v-model="f.humanize" :label="t('profileform.humanize')"/></div>
-          <div class="col-span-full">
-            <cm-switch v-model="f.blockLocal" :label="t('profileform.blockLocal')"/>
-            <p class="m-0 mt-1 text-[12px] text-faint">{{ t('profileform.blockLocalHint') }}</p>
-          </div>
-        </fieldset>
-
-        <fieldset class="m-0 p-0 border-0 flex flex-col gap-2">
-          <legend class="text-[11px] uppercase tracking-wide text-faint font-semibold mb-1 p-0">{{ t('profileform.section.data') }}</legend>
-          <p class="m-0 text-[12px] text-faint">{{ t('profileform.dataHint') }}</p>
-          <cm-switch v-model="f.data.passwords" :label="t('profileform.data.passwords')"/>
-          <cm-switch v-model="f.data.history" :label="t('profileform.data.history')"/>
-          <cm-switch v-model="f.data.cache" :label="t('profileform.data.cache')"/>
-          <cm-switch v-model="f.data.siteStorage" :label="t('profileform.data.siteStorage')"/>
-          <cm-field :label="t('profileform.prefs')" :hint="t('profileform.prefsHint')">
-            <div class="flex flex-col gap-2">
-              <div v-for="(r, i) in f.prefs" :key="i" class="flex gap-2 items-center">
-                <input class="input mono flex-[2]" v-model="r.k" :placeholder="t('profileform.prefKey')" autocomplete="off" spellcheck="false">
-                <input class="input mono flex-1" v-model="r.v" :placeholder="t('profileform.prefValue')" autocomplete="off" spellcheck="false">
-                <button type="button" class="btn" @click="f.prefs.splice(i, 1)">{{ t('profileform.prefRemove') }}</button>
+          <div>
+            <h3 class="section-title">{{ t('profileform.section.machine') }}</h3>
+            <div class="kv">
+              <div class="flex items-center gap-3 px-3.5 py-2.5 max-sm:flex-wrap">
+                <cm-icon name="monitor" :size="16" class="text-accent shrink-0"/>
+                <span class="flex-1 min-w-0 text-[13px] text-ink truncate">{{ machineSummary }}</span>
+                <button type="button" class="btn btn-sm shrink-0" :disabled="running" :title="running ? t('profileform.regenerateStopFirst') : ''" @click="openRegen">
+                  <cm-icon name="refresh" :size="12"/> {{ t('profileform.regenerate') }}
+                </button>
               </div>
-              <div><button type="button" class="btn" @click="addPref">{{ t('profileform.prefAdd') }}</button></div>
             </div>
-          </cm-field>
-        </fieldset>
-
-        <fieldset class="m-0 p-0 border-0 flex flex-col gap-2">
-          <legend class="text-[11px] uppercase tracking-wide text-faint font-semibold mb-1 p-0">{{ t('profileform.section.bookmarks') }}</legend>
-          <p class="m-0 text-[12px] text-faint">{{ t('profileform.bookmarksHint') }}</p>
-          <div v-for="(b, i) in f.bookmarks" :key="i" class="flex gap-2 items-center">
-            <input class="input flex-1" v-model="b.title" :placeholder="t('profileform.bm.title')" autocomplete="off">
-            <input class="input mono flex-[2]" v-model="b.url" :placeholder="t('profileform.bm.url')" autocomplete="off" spellcheck="false">
-            <input class="input flex-1" v-model="b.folder" :placeholder="t('profileform.bm.folder')" autocomplete="off">
-            <button type="button" class="btn" @click="f.bookmarks.splice(i, 1)">{{ t('profileform.bm.remove') }}</button>
           </div>
-          <div class="flex gap-2">
-            <button type="button" class="btn" @click="addBookmark">{{ t('profileform.bm.add') }}</button>
-            <button type="button" class="btn" :disabled="bmBusy" @click="bmFile.click()">{{ t('profileform.bm.import') }}</button>
-            <button type="button" class="btn" :disabled="bmBusy" @click="addDefaultBookmarks">{{ t('profileform.bm.defaults') }}</button>
-            <input ref="bmFile" type="file" accept=".html,.htm,text/html" class="hidden" @change="importBookmarks">
-          </div>
-        </fieldset>
+        </div>
 
-        <fieldset class="m-0 p-0 border-0 flex flex-col gap-2">
-          <legend class="text-[11px] uppercase tracking-wide text-faint font-semibold mb-1 p-0">{{ t('profileform.section.machine') }}</legend>
-          <p class="m-0 text-[12px] text-faint">{{ t('profileform.machineHint') }}</p>
-          <dl class="m-0 grid grid-cols-[110px_1fr] gap-x-3 gap-y-1 text-[12.5px] rounded-lg bg-panel2 p-3">
-            <template v-for="r in machineRows" :key="r[0]"><dt class="text-muted">{{ t(r[0]) }}</dt><dd class="m-0 break-all select-text">{{ r[1] }}</dd></template>
-          </dl>
-          <div><button type="button" class="btn" :disabled="running" :title="running ? t('profileform.regenerateStopFirst') : ''" @click="openRegen">{{ t('profileform.regenerate') }}</button></div>
-        </fieldset>
-        <div v-if="error" class="text-bad text-[12.5px]">{{ error }}</div>
+        <!-- Fingerprint -->
+        <div v-show="tab === 'fingerprint'" class="flex flex-col gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5 px-1">
+              <div>
+                <h3 class="section-title !m-0 !px-0">{{ t('profileform.section.machine') }}</h3>
+                <p class="m-0 text-[11.5px] text-faint">{{ t('profileform.machineHint') }}</p>
+              </div>
+              <button type="button" class="btn btn-sm shrink-0" :disabled="running" :title="running ? t('profileform.regenerateStopFirst') : ''" @click="openRegen">
+                <cm-icon name="refresh" :size="12"/> {{ t('profileform.regenerate') }}
+              </button>
+            </div>
+            <div class="kv">
+              <div v-for="r in machineRows" :key="r[0]" class="grid grid-cols-[130px_1fr] items-baseline gap-3 px-3.5 py-2 border-b border-line last:border-b-0 max-sm:grid-cols-1 max-sm:gap-0.5">
+                <span class="text-[12px] text-muted">{{ t(r[0]) }}</span>
+                <span class="text-[12.5px] text-ink font-mono break-words select-text">{{ r[1] }}</span>
+              </div>
+            </div>
+          </div>
+
+          <fieldset class="m-0 p-0 border-0 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+            <legend class="col-span-full section-title mb-2">{{ t('profileform.section.display') }}</legend>
+            <cm-field :label="t('profileform.screen')" :hint="t('profileform.screenHint', { res: fp.resolution || '—' })">
+              <input class="input mono" v-model="f.screen" :placeholder="fp.resolution || '1920x1080'" autocomplete="off" spellcheck="false">
+            </cm-field>
+            <cm-field :label="t('profileform.window')" :hint="t('profileform.windowHint')">
+              <input class="input mono" v-model="f.window" placeholder="1280x800" autocomplete="off" spellcheck="false">
+            </cm-field>
+          </fieldset>
+
+          <fieldset class="m-0 p-0 border-0 flex flex-col gap-3">
+            <legend class="section-title mb-2">{{ t('profileform.section.fingerprint') }}</legend>
+            <cm-field :label="t('profileform.canvas')" :hint="t('profileform.canvasHint')">
+              <select class="input" v-model="f.canvas">
+                <option value="stable">{{ t('profileform.canvas.stable') }}</option>
+                <option value="native">{{ t('profileform.canvas.native') }}</option>
+                <option value="random">{{ t('profileform.canvas.random') }}</option>
+              </select>
+            </cm-field>
+            <cm-field :label="t('profileform.fonts')" :hint="t('profileform.fontsHint', { n: fp.fonts ?? 0 })">
+              <textarea class="input mono" rows="3" v-model="f.fonts" spellcheck="false"></textarea>
+            </cm-field>
+            <div class="kv">
+              <div class="px-3.5 py-2.5">
+                <cm-switch class="!flex w-full flex-row-reverse justify-between" v-model="f.humanize" :label="t('profileform.humanize')"/>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- Network -->
+        <div v-show="tab === 'network'" class="flex flex-col gap-4">
+          <fieldset class="m-0 p-0 border-0 flex flex-col gap-3">
+            <legend class="section-title mb-2">{{ t('profileform.section.network') }}</legend>
+            <cm-field :label="t('profileform.proxy')" :hint="running ? t('profileform.proxyStopFirst') : t('profileform.proxyHint')">
+              <select class="input" v-model="f.proxyId" :disabled="running">
+                <option value="">{{ t('proxies.none') }}</option>
+                <option v-for="x in proxies" :key="x.id" :value="String(x.id)">#{{ x.id }} {{ x.name && x.name !== x.label ? x.name + ' · ' : '' }}{{ x.label }}{{ x.geo ? ' · ' + x.geo.countryCode : '' }}</option>
+                <option value="new">{{ t('proxies.newOption') }}</option>
+              </select>
+            </cm-field>
+            <cm-field v-if="f.proxyId === 'new'" :label="t('proxies.newLine')" :hint="t('proxies.newLineHint')">
+              <input class="input mono" v-model="f.proxyLine" placeholder="1.2.3.4:8080:user:pass" autocomplete="off" spellcheck="false">
+            </cm-field>
+            <cm-field :label="t('profileform.webrtc')">
+              <select class="input" v-model="f.webrtc"><option v-for="m in WEBRTC" :key="m" :value="m">{{ t('profileform.webrtc.' + m) }}</option></select>
+            </cm-field>
+            <div class="kv">
+              <div class="flex flex-col gap-1 px-3.5 py-2.5">
+                <div class="flex items-center gap-2.5">
+                  <cm-icon name="shield" :size="16" class="text-accent shrink-0"/>
+                  <cm-switch class="!flex flex-1 flex-row-reverse justify-between" v-model="f.blockLocal" :label="t('profileform.blockLocal')"/>
+                </div>
+                <p class="m-0 pl-[26px] text-[11.5px] text-faint leading-snug">{{ t('profileform.blockLocalHint') }}</p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="m-0 p-0 border-0 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+            <legend class="col-span-full section-title mb-2">{{ t('profileform.section.region') }}</legend>
+            <cm-field :label="t('profileform.locale')" :hint="t('profileform.localeHint')">
+              <input class="input mono" v-model="f.locale" list="pf-locales" :placeholder="localePlaceholder" autocomplete="off" spellcheck="false">
+            </cm-field>
+            <cm-field :label="t('profileform.timezone')" :hint="t('profileform.timezoneHint')">
+              <input class="input mono" v-model="f.timezone" list="pf-timezones" :placeholder="tzPlaceholder" autocomplete="off" spellcheck="false">
+            </cm-field>
+            <datalist id="pf-locales"><option v-for="l in COMMON_LOCALES" :key="l" :value="l"></option></datalist>
+            <datalist id="pf-timezones"><option v-for="z in tzList" :key="z" :value="z"></option></datalist>
+          </fieldset>
+        </div>
+
+        <!-- Advanced -->
+        <div v-show="tab === 'advanced'" class="flex flex-col gap-4">
+          <fieldset class="m-0 p-0 border-0 flex flex-col gap-2">
+            <legend class="section-title">{{ t('profileform.section.data') }}</legend>
+            <p class="m-0 px-1 text-[11.5px] text-faint leading-snug">{{ t('profileform.dataHint') }}</p>
+            <div class="kv">
+              <div class="px-3.5 py-2.5 border-b border-line"><cm-switch class="!flex w-full flex-row-reverse justify-between" v-model="f.data.passwords" :label="t('profileform.data.passwords')"/></div>
+              <div class="px-3.5 py-2.5 border-b border-line"><cm-switch class="!flex w-full flex-row-reverse justify-between" v-model="f.data.history" :label="t('profileform.data.history')"/></div>
+              <div class="px-3.5 py-2.5 border-b border-line"><cm-switch class="!flex w-full flex-row-reverse justify-between" v-model="f.data.cache" :label="t('profileform.data.cache')"/></div>
+              <div class="px-3.5 py-2.5"><cm-switch class="!flex w-full flex-row-reverse justify-between" v-model="f.data.siteStorage" :label="t('profileform.data.siteStorage')"/></div>
+            </div>
+          </fieldset>
+
+          <fieldset class="m-0 p-0 border-0 flex flex-col gap-2">
+            <legend class="section-title">{{ t('profileform.section.bookmarks') }}</legend>
+            <p class="m-0 px-1 text-[11.5px] text-faint leading-snug">{{ t('profileform.bookmarksHint') }}</p>
+            <div v-for="(b, i) in f.bookmarks" :key="i" class="flex gap-2 items-center max-sm:flex-wrap">
+              <input class="input flex-1 min-w-[100px]" v-model="b.title" :placeholder="t('profileform.bm.title')" autocomplete="off">
+              <input class="input mono flex-[2] min-w-[160px]" v-model="b.url" :placeholder="t('profileform.bm.url')" autocomplete="off" spellcheck="false">
+              <input class="input flex-1 min-w-[100px]" v-model="b.folder" :placeholder="t('profileform.bm.folder')" autocomplete="off">
+              <button type="button" class="icon-btn danger shrink-0" :title="t('profileform.bm.remove')" :aria-label="t('profileform.bm.remove')" @click="f.bookmarks.splice(i, 1)"><cm-icon name="trash" :size="15"/></button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm" @click="addBookmark"><cm-icon name="plus" :size="13"/> {{ t('profileform.bm.add') }}</button>
+              <button type="button" class="btn btn-sm" :disabled="bmBusy" @click="bmFile.click()"><cm-icon name="upload" :size="13"/> {{ t('profileform.bm.import') }}</button>
+              <button type="button" class="btn btn-sm" :disabled="bmBusy" @click="addDefaultBookmarks"><cm-icon name="star" :size="13"/> {{ t('profileform.bm.defaults') }}</button>
+              <input ref="bmFile" type="file" accept=".html,.htm,text/html" class="hidden" @change="importBookmarks">
+            </div>
+          </fieldset>
+
+          <fieldset class="m-0 p-0 border-0 flex flex-col gap-2">
+            <legend class="section-title">{{ t('profileform.prefs') }}</legend>
+            <p class="m-0 px-1 text-[11.5px] text-faint leading-snug">{{ t('profileform.prefsHint') }}</p>
+            <div v-for="(r, i) in f.prefs" :key="i" class="flex gap-2 items-center">
+              <input class="input mono flex-[2]" v-model="r.k" :placeholder="t('profileform.prefKey')" autocomplete="off" spellcheck="false">
+              <input class="input mono flex-1" v-model="r.v" :placeholder="t('profileform.prefValue')" autocomplete="off" spellcheck="false">
+              <button type="button" class="icon-btn danger shrink-0" :title="t('profileform.prefRemove')" :aria-label="t('profileform.prefRemove')" @click="f.prefs.splice(i, 1)"><cm-icon name="trash" :size="15"/></button>
+            </div>
+            <div><button type="button" class="btn btn-sm" @click="addPref"><cm-icon name="plus" :size="13"/> {{ t('profileform.prefAdd') }}</button></div>
+          </fieldset>
+        </div>
       </form>
+      <div v-if="error" class="banner bad !m-0"><cm-icon name="alert" class="shrink-0 mt-0.5"/><div class="break-words">{{ error }}</div></div>
       <template #footer>
         <button type="button" class="btn" :disabled="busy" @click="$emit('close')">{{ t('common.cancel') }}</button>
-        <button type="submit" form="profile-form" class="btn btn-start" :disabled="busy || !f.name.trim()">
+        <button type="submit" form="profile-form" class="btn btn-primary" :disabled="busy || !f.name.trim()">
           <template v-if="busy"><span class="spin"></span> {{ t('profileform.saving') }}</template><template v-else>{{ t('common.save') }}</template>
         </button>
       </template>
     </cm-dialog>
 
     <!-- OS differs from the pinned machine: keep it or pin a new one -->
-    <cm-dialog :open="open && osPrompt" :title="t('profileform.osTitle')" @close="osPrompt = false">
+    <cm-dialog :open="open && osPrompt" :title="t('profileform.osTitle')" icon="monitor" @close="osPrompt = false">
       <p class="m-0 text-[13px] text-muted">{{ t('profileform.osBody', { from: osFrom, to: osTo }) }}</p>
-      <button type="button" class="btn !h-auto !items-start !justify-start text-left flex-col gap-0.5 py-2" @click="save('keep')">
-        <b>{{ t('profileform.osKeep', { from: osFrom }) }}</b><span class="text-faint text-[12px] font-normal">{{ t('profileform.osKeepHint', { from: osFrom }) }}</span>
-      </button>
-      <button type="button" class="btn !h-auto !items-start !justify-start text-left flex-col gap-0.5 py-2" @click="save('regenerate')">
-        <b>{{ t('profileform.osNew', { to: osTo }) }}</b><span class="text-faint text-[12px] font-normal">{{ t('profileform.osNewHint', { to: osTo }) }}</span>
-      </button>
+      <div class="kv">
+        <button type="button" class="w-full text-left flex flex-col gap-0.5 px-3.5 py-2.5 border-0 border-b border-line bg-transparent cursor-pointer transition-colors hover:bg-hover" @click="save('keep')">
+          <span class="text-[13px] font-semibold text-ink">{{ t('profileform.osKeep', { from: osFrom }) }}</span>
+          <span class="text-[12px] text-muted">{{ t('profileform.osKeepHint', { from: osFrom }) }}</span>
+        </button>
+        <button type="button" class="w-full text-left flex flex-col gap-0.5 px-3.5 py-2.5 border-0 bg-transparent cursor-pointer transition-colors hover:bg-hover" @click="save('regenerate')">
+          <span class="text-[13px] font-semibold text-ink">{{ t('profileform.osNew', { to: osTo }) }}</span>
+          <span class="text-[12px] text-muted">{{ t('profileform.osNewHint', { to: osTo }) }}</span>
+        </button>
+      </div>
       <template #footer><button type="button" class="btn" @click="osPrompt = false">{{ t('common.cancel') }}</button></template>
     </cm-dialog>
 
     <!-- Explicit regenerate -->
-    <cm-dialog :open="open && regen.open" :title="t('profileform.regenTitle')" :busy="regen.busy" @close="regen.open = false">
+    <cm-dialog :open="open && regen.open" :title="t('profileform.regenTitle')" icon="fingerprint" :busy="regen.busy" @close="regen.open = false">
       <p class="m-0 text-[13px] text-muted">{{ t('profileform.regenBody') }}</p>
       <cm-field :label="t('profileform.regenOs')">
         <select class="input" v-model="regen.os"><option v-for="x in OSES" :key="x.k" :value="x.k">{{ x.t }}</option></select>
       </cm-field>
       <template #footer>
         <button type="button" class="btn" :disabled="regen.busy" @click="regen.open = false">{{ t('common.cancel') }}</button>
-        <button type="button" class="btn btn-stop" :disabled="regen.busy" @click="regenerate">
+        <button type="button" class="btn btn-danger" :disabled="regen.busy" @click="regenerate">
           <template v-if="regen.busy"><span class="spin"></span></template><template v-else>{{ t('profileform.regenConfirm') }}</template>
         </button>
       </template>
