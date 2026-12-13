@@ -9,8 +9,8 @@ I18N.add({
     'profiles.search': 'Search name, ID, IP, country…',
     'profiles.filter.all': 'All',
     'profiles.filter.running': 'Running',
-    'profiles.filter.own': 'Own proxy',
-    'profiles.filter.none': 'No proxy',
+    'profiles.filter.own': 'With proxy',
+    'profiles.filter.none': 'Without proxy',
     'profiles.hint': 'Click a cell to select · drag / {shift} for a range · {cmdc} pastes into Excel',
     'profiles.copyTable': 'Copy table',
     'profiles.copyTableTitle': 'Copy the whole visible table (with headers)',
@@ -142,8 +142,8 @@ I18N.add({
     'profiles.search': 'Tìm theo tên, ID, IP, quốc gia…',
     'profiles.filter.all': 'Tất cả',
     'profiles.filter.running': 'Đang chạy',
-    'profiles.filter.own': 'Proxy riêng',
-    'profiles.filter.none': 'Không proxy',
+    'profiles.filter.own': 'Có proxy',
+    'profiles.filter.none': 'Không có proxy',
     'profiles.hint': 'Bấm ô để chọn · kéo / {shift} để chọn vùng · {cmdc} dán được vào Excel',
     'profiles.copyTable': 'Sao chép bảng',
     'profiles.copyTableTitle': 'Sao chép toàn bộ bảng đang hiện (kèm tiêu đề)',
@@ -294,20 +294,20 @@ const tzOf = p => p.timezone || p.assigned?.geo?.timezone || (p.timezoneByIp ? t
 const storageCol = key => ({ h: key, raw: true, k: 'yn', get: p => p.fp?.storage?.[key], v: p => yn(p.fp?.storage?.[key]) });
 
 const ALL = [
-  { id: 'name', lock: true, h: 'profiles.col.name', w: 170, k: 'name', v: p => p.name },
-  { id: 'status', simple: true, g: 'profiles.group.profile', h: 'profiles.col.status', w: 132, k: 'status', v: p => (p.crashed && !p.running ? t('profiles.status.crashed') : t(p.running ? 'profiles.status.running' : 'profiles.status.stopped')) + (p.lease ? ' · ' + t('profiles.lease', { holder: p.lease.holder }) : '') },
-  { id: 'tags', simple: true, h: 'org.col.tags', w: 170, k: 'tags', v: p => CM.orgText.tags(p) },
-  { id: 'group', simple: true, h: 'org.col.group', w: 120, k: 'group', v: p => CM.orgText.group(p) },
-  { id: 'notes', simple: true, h: 'profiles.col.notes', w: 220, k: 'notes', v: p => p.notes || '' },
+  { id: 'name', lock: true, h: 'profiles.col.name', w: 140, k: 'name', v: p => p.name },
+  { id: 'status', simple: true, g: 'profiles.group.profile', h: 'profiles.col.status', w: 96, k: 'status', v: p => (p.crashed && !p.running ? t('profiles.status.crashed') : t(p.running ? 'profiles.status.running' : 'profiles.status.stopped')) + (p.lease ? ' · ' + t('profiles.lease', { holder: p.lease.holder }) : '') },
+  { id: 'tags', simple: true, h: 'org.col.tags', w: 90, k: 'tags', v: p => CM.orgText.tags(p) },
+  { id: 'group', simple: true, h: 'org.col.group', w: 84, k: 'group', v: p => CM.orgText.group(p) },
   { id: 'pid', h: 'profiles.col.id', w: 210, cls: 'mono', v: p => p.id },
-  { id: 'activity', simple: true, h: 'profiles.col.activity', w: 112, s: p => p.running ? Date.now() : Date.parse(p.lastActivity) || 0, v: p => p.running ? t('profiles.activity.running', { ago: fmt.ago(p.running.startedAt) }) : fmt.ago(p.lastActivity) },
+  { id: 'activity', simple: true, h: 'profiles.col.activity', w: 90, s: p => p.running ? Date.now() : Date.parse(p.lastActivity) || 0, v: p => p.running ? t('profiles.activity.running', { ago: fmt.ago(p.running.startedAt) }) : fmt.ago(p.lastActivity) },
   { id: 'os', h: 'profiles.col.os', w: 80, v: p => osName(p.os) },
-  { id: 'proxy', simple: true, g: 'profiles.group.proxy', h: 'profiles.col.proxy', w: 250, k: 'proxy', v: p => p.assigned ? proxyLabel(p.assigned) : t('proxies.none') },
+  { id: 'proxy', simple: true, g: 'profiles.group.proxy', h: 'profiles.col.proxy', w: 210, k: 'proxy', v: p => p.assigned ? proxyLabel(p.assigned) : t('proxies.none') },
   { id: 'type', h: 'profiles.col.type', w: 84, k: 'type', v: p => t(p.assigned ? 'profiles.own' : 'profiles.no') },
   { id: 'exitIp', h: 'profiles.col.exitIp', w: 140, cls: 'mono', v: p => p.assigned ? (p.assigned.geo?.ip || '?') : '—' },
   { id: 'localPort', h: 'profiles.col.localPort', w: 140, cls: 'mono', v: p => p.assigned?.port ? '127.0.0.1:' + p.assigned.port : '—' },
   { id: 'check', dep: 'proxy', h: '', w: 34, k: 'check', cls: '!px-1 !text-center', v: () => '' },
-  { id: 'country', simple: true, g: 'profiles.group.region', h: 'profiles.col.country', w: 140, k: 'geo', v: p => p.assigned?.geo ? p.assigned.geo.country : '—' },
+  { id: 'country', simple: true, g: 'profiles.group.region', h: 'profiles.col.country', w: 106, k: 'geo', v: p => p.assigned?.geo ? p.assigned.geo.country : '—' },
+  { id: 'notes', simple: true, h: 'profiles.col.notes', w: 120, k: 'notes', v: p => p.notes || '' },
   { id: 'timezone', h: 'profiles.col.timezone', w: 150, cls: 'mono', v: tzOf },
   { id: 'language', h: 'profiles.col.language', w: 80, v: p => p.settings?.locale || langOf(p.fp?.language) },
   { id: 'browser', g: 'profiles.group.fingerprint', h: 'profiles.col.browser', w: 100, v: p => browserOf(p.fp?.userAgent) },
@@ -626,7 +626,7 @@ CM.pages.profiles = {
     // First proxy that is checked (has a geo) and not used by any profile yet; none → own IP.
     const freeProxy = () => px.proxies.value.find(x => x.geo && !x.usedBy);
     const openCreate = () => { dlg.open = true; dlg.name = ''; dlg.os = hostOs(); dlg.proxyId = freeProxy() ? String(freeProxy().id) : ''; dlg.proxyLine = ''; nextTick(() => nameInput.value?.focus()); };
-    const createMany = () => { dlg.open = false; location.hash = '#/templates'; };
+    const createMany = () => { dlg.open = false; try { sessionStorage.setItem('cm.make', '1'); } catch {} location.hash = '#/templates'; };
     // The new row is scrolled into view and washed with the accent colour for 2 s.
     const fresh = ref(null); let freshTimer;
     function flashRow(id) {
@@ -699,6 +699,7 @@ CM.pages.profiles = {
       <div class="seg" role="group" :aria-label="t('nav.profiles')">
         <button v-for="f in FILTERS" :key="f" type="button" :class="{ on: filter === f }" :aria-pressed="filter === f" @click="filter = f">{{ t('profiles.filter.' + f) }}</button>
       </div>
+      <cm-org-bar part="button" :orgx="orgx" @manage="manage = true"/>
     </template>
     <template #actions>
       <span class="chip max-2xl:hidden"><span class="dot" :class="o ? (o.providerAvailable ? 'bg-ok' : 'bg-bad') : ''"></span>{{ o ? t(o.providerAvailable ? 'engine.ready' : 'engine.notReady', { name: pn }) : pn }}</span>
@@ -750,7 +751,7 @@ CM.pages.profiles = {
     </div>
 
     <cm-setup-card/>
-    <cm-org-bar :orgx="orgx" @manage="manage = true"/>
+    <cm-org-bar part="chips" :orgx="orgx"/>
     <cm-org-bulk v-if="orgx.checkedIds.value.length" :orgx="orgx" :profiles="o ? o.profiles : []" :proxies="proxies" :provider-available="!!o?.providerAvailable" @done="load()"/>
     <cm-org-manage :open="manage" :orgx="orgx" @close="manage = false" @changed="load()"/>
 
@@ -770,7 +771,7 @@ CM.pages.profiles = {
       </cm-empty>
       <table v-else class="grid-tbl">
         <colgroup>
-          <col style="width:44px"><col v-for="c in cols" :style="{ width: c.w + 'px' }"><col style="width:196px">
+          <col style="width:44px"><col v-for="c in cols" :style="{ width: c.w + 'px' }"><col style="width:150px">
         </colgroup>
         <thead>
           <tr class="g">
@@ -876,8 +877,6 @@ CM.pages.profiles = {
               <span class="row-acts ml-1.5">
                 <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id]" :title="t('profiles.edit')" :aria-label="t('profiles.edit')" @click="edit.id = p.id"><cm-icon name="pencil" :size="15"/></button>
                 <button type="button" data-more class="icon-btn !size-6" :class="{ on: menu.id === p.id }" :disabled="!!busy[p.id]" aria-haspopup="menu" :aria-expanded="menu.id === p.id" :title="t('profiles.more')" :aria-label="t('profiles.more')" @click="openMenu(p, $event)"><cm-icon name="more" :size="15"/></button>
-                <span class="sep"></span>
-                <button type="button" class="icon-btn !size-6 danger" :disabled="!!busy[p.id]" :title="t('profiles.delete')" :aria-label="t('profiles.delete')" @click="openDel(p)"><cm-icon name="trash" :size="15"/></button>
               </span>
             </td>
           </tr>

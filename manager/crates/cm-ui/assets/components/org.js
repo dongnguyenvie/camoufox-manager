@@ -414,7 +414,7 @@ CM.components.CmOrgTags = {
 
 /* ---------- Filters popover + chips + saved views ---------- */
 CM.components.CmOrgBar = {
-  props: { orgx: Object },
+  props: { orgx: Object, part: { type: String, default: 'all' } },   // part: 'button' (toolbar: Filters + Manage) | 'chips' (chip row) | 'all'
   emits: ['manage'],
   setup(props) {
     const { ref, reactive, computed, nextTick } = Vue;
@@ -448,19 +448,24 @@ CM.components.CmOrgBar = {
     const selectAll = computed(() => props.orgx.chips.value.length > 0 && props.orgx.shown.value.length > 0 && !props.orgx.allChecked.value);
     return { cur, save, nameInput, OSES, pick, openSave, doSave, del, selectAll, OPEN, CMorg: CM.org, ...menu };
   },
-  template: `<div class="flex flex-wrap items-center gap-2 mb-2.5">
+  template: `<div class="flex flex-wrap items-center gap-2" :class="part === 'button' ? 'contents' : 'mb-2.5'" v-if="part !== 'chips' || orgx.chips.value.length || selectAll">
+    <template v-if="part !== 'chips'">
     <button type="button" class="btn" :class="open === 'filters' ? OPEN : ''" :ref="refTo('filters', 'btn')" aria-haspopup="dialog" :aria-expanded="open === 'filters'" :title="t('org.filtersTitle')" @click="toggle('filters', $event)">
       <cm-icon name="filter" :size="14"/> {{ t('org.filters') }}
       <span v-if="orgx.chips.value.length" class="badge accent tabular-nums">{{ orgx.chips.value.length }}</span>
       <cm-icon name="chevron-down" :size="12" class="text-faint -ml-0.5"/>
     </button>
+    <button v-if="part === 'button'" class="btn btn-plain" @click="$emit('manage')"><cm-icon name="tag" :size="14"/> {{ t('org.manage') }}</button>
+    </template>
+    <template v-if="part !== 'button'">
     <button v-for="c in orgx.chips.value" :key="c.k" type="button" class="chip !h-7 !pr-1.5 cursor-pointer hover:border-line2" :style="c.style" :title="t('org.filter.remove')" @click="c.clear()">
       <span class="text-muted">{{ c.label }}</span><span class="font-medium max-w-[180px] truncate" :class="c.style ? '' : 'text-ink'">{{ c.value }}</span><cm-icon name="x" :size="12"/>
     </button>
     <button v-if="orgx.chips.value.length" type="button" class="btn btn-plain btn-sm text-muted" @click="orgx.clearAll()"><cm-icon name="x" :size="13"/> {{ t('org.filter.clear') }}</button>
     <div class="flex-1"></div>
     <button v-if="selectAll" type="button" class="btn btn-plain btn-sm text-accent" @click="orgx.toggleAll()"><cm-icon name="check" :size="12"/> {{ t('org.selectAllMatching', { n: orgx.shown.value.length }) }}</button>
-    <button class="btn btn-plain" @click="$emit('manage')"><cm-icon name="tag" :size="14"/> {{ t('org.manage') }}</button>
+    <button v-if="part === 'all'" class="btn btn-plain" @click="$emit('manage')"><cm-icon name="tag" :size="14"/> {{ t('org.manage') }}</button>
+    </template>
 
     <teleport to="body">
       <div v-if="open === 'filters'" :ref="refTo('filters', 'panel')" role="dialog" :aria-label="t('org.filtersTitle')" tabindex="-1"

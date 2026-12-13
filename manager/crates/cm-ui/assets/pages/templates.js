@@ -233,6 +233,10 @@ CM.pages.templates = {
         if (!tp.length && !alreadySeeded) await seedStarters(false);
       } catch (e) { toast(t('common.loadFailed', { msg: e.message }), true); }
       loaded.value = true;
+      // "Create many…" from the Profiles create dialog: open the bulk-create dialog on the first template.
+      let want = false;
+      try { want = sessionStorage.getItem('cm.make') === '1'; sessionStorage.removeItem('cm.make'); } catch (_) { /* storage unavailable */ }
+      if (want && templates.value.length) openMake(templates.value[0]);
     }
     onMounted(load);
 
