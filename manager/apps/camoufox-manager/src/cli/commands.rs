@@ -209,7 +209,18 @@ pub async fn run(cmd: &Command, args: &[&str], p: &Parsed) -> Result<Output, Cli
             };
             let v = c.post("/api/proxies/import", json!({ "text": text })).await?;
             let (n, skipped) = (v["created"].as_array().map_or(0, Vec::len), v["skipped"].as_array().map_or(0, Vec::len));
-            Ok(Output { json: v, text: format!("imported {n} proxies, skipped {skipped} duplicates") })
+            let rejected: Vec<String> = v["rejected"]
+                .as_array()
+                .map_or_else(Vec::new, |a| a.iter().map(|r| format!("line {}: {}", r["line"], r["code"].as_str().unwrap_or("invalid"))).collect());
+            let mut text = format!("imported {n} proxies, skipped {skipped} duplicates, {} lines not understood", rejected.len());
+            for r in &rejected {
+                text.push_str(&format!("\n  {r}"));
+            }
+            // Valid lines are saved either way; fail only when bad lines left nothing created.
+            if n == 0 && !rejected.is_empty() {
+                return Err(CliError::new("rejected", text));
+            }
+            Ok(Output { json: v, text })
         }
         "proxy check" => {
             let v = c.post(&format!("/api/proxies/{}/check", args[0]), json!({})).await?;
