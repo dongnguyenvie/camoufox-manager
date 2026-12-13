@@ -470,6 +470,16 @@ CM.pages.proxies = {
       load();
     }
 
+    /* Deep link #/proxies/import (e.g. from the setup card) opens the import dialog, then the hash is reset
+       to #/proxies so the link works again. */
+    function routeImport() {
+      if (location.hash.replace(/\/+$/, '') !== '#/proxies/import') return;
+      history.replaceState(null, '', '#/proxies');
+      openImport();
+    }
+    Vue.onMounted(() => { routeImport(); window.addEventListener('hashchange', routeImport); });
+    Vue.onBeforeUnmount(() => window.removeEventListener('hashchange', routeImport));
+
     /* ---- assign one proxy to many profiles ---- */
     const asg = Vue.reactive({ open: false, busy: false, p: null, sel: [] });
     function openAssign(p) { Object.assign(asg, { open: true, p, sel: [] }); }
