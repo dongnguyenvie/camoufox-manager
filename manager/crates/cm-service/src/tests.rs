@@ -222,14 +222,19 @@ async fn language_setting() {
 }
 
 #[tokio::test]
-async fn proxy_import_is_all_or_nothing_and_skips_duplicates() {
+async fn proxy_import_saves_valid_lines_and_skips_duplicates() {
     let (m, _) = manager(true, free_port().await);
-    let r = m.import_proxies("a.example:1\nbroken line\nb.example:2").await.unwrap();
-    assert_eq!(r.rejected.len(), 1);
-    assert!(m.proxies().await.unwrap().is_empty(), "nothing saved");
+    let r = m.import_proxies("a.example:1\nbroken line\nb.example:2 [https://rot.example/x?k=1]").await.unwrap();
+    assert_eq!((r.rejected.len(), r.rejected[0].line), (1, 2));
+    assert_eq!(r.created.len(), 2, "valid lines saved");
+    let list = m.proxies().await.unwrap();
+    assert_eq!(list[1].rotate_url.as_deref(), Some("https://rot.example/x?k=1"));
+    assert!(list[0].rotate_url.is_none());
+    let r = m.import_proxies("c.example:1 [ftp://bad]").await.unwrap();
+    assert_eq!((r.created.len(), r.rejected.len()), (0, 1));
 
-    let r = m.import_proxies("a.example:1\nsocks5://u:p@b.example:2\nA.example:1").await.unwrap();
-    assert_eq!((r.created.len(), r.skipped.clone()), (2, vec![3]));
+    let r = m.import_proxies("a.example:1\nsocks5://u:p@b.example:2\nA.example:1\nsocks5://u:p@d.example:2").await.unwrap();
+    assert_eq!((r.created.len(), r.skipped.clone()), (2, vec![1, 3]));
     let r = m.import_proxies("a.example:1").await.unwrap();
     assert_eq!((r.created.len(), r.skipped.len()), (0, 1));
     let json = serde_json::to_string(&m.proxies().await.unwrap()).unwrap();
