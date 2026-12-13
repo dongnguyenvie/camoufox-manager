@@ -52,6 +52,7 @@ pub const ASSETS: &[Asset] = &[
     asset!("components/bell.js", JS),
     asset!("components/doctor.js", JS),
     asset!("components/sync.js", JS),
+    asset!("components/setup-card.js", JS),
     // pages
     asset!("pages/profiles.js", JS),
     asset!("pages/proxies.js", JS),
