@@ -194,7 +194,7 @@ CM.pages.schedules = {
         : t('schedules.sum.every', { n: r.hours });
       return { a, rec: `${rec} · ${s.timezone}` };
     }
-    const outClass = o => ({ ok: 'text-ok', failed: 'text-bad', skipped: 'text-warn', running: 'text-accent' }[o] || '');
+    const outBadge = o => ({ ok: 'ok', failed: 'bad', skipped: 'warn', running: 'accent' }[o] || '');
 
     const columns = Vue.computed(() => [
       { key: 'name', label: t('schedules.col.name') },
@@ -277,20 +277,24 @@ CM.pages.schedules = {
       del.busy = false;
     }
 
-    return { loaded, list, history, profiles, tags, groups, columns, hcolumns, when, profileName, scheduleName, summary, outClass,
+    return { loaded, list, history, profiles, tags, groups, columns, hcolumns, when, profileName, scheduleName, summary, outBadge,
       zones, form, openForm, choices, toggleDay, save, toggle, runNow, del, doDelete,
       dayKeys: [0, 1, 2, 3, 4, 5, 6] };
   },
   template: `<cm-page :title="t('nav.schedules')" :count="list.length">
     <template #actions>
-      <button class="btn btn-start" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('schedules.add') }}</button>
+      <button class="btn btn-primary" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('schedules.add') }}</button>
     </template>
-    <p class="m-0 mb-3 text-[13px] text-muted">{{ t('schedules.intro') }}</p>
+    <div class="banner info"><cm-icon name="info" :size="16" class="mt-px shrink-0"/><div>{{ t('schedules.intro') }}</div></div>
     <div class="min-h-0 flex-1 overflow-auto flex flex-col gap-4">
-      <div class="flex flex-col bg-panel border border-line rounded-xl shadow-card">
-        <cm-table :columns="columns" :rows="list" :loading="!loaded" :empty="t('schedules.empty')">
+      <cm-table :columns="columns" :rows="list" :loading="!loaded" :empty="t('schedules.empty')" empty-icon="calendar">
+          <template #empty>
+            <cm-empty icon="calendar" :title="t('schedules.empty')">
+              <button class="btn btn-primary" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('schedules.add') }}</button>
+            </cm-empty>
+          </template>
           <template #cell-name="{ row }">
-            <div class="font-semibold">{{ row.name }}</div>
+            <div class="font-medium">{{ row.name }}</div>
             <div class="text-[11.5px] text-faint">{{ summary(row).a }}</div>
           </template>
           <template #cell-target="{ row }">
@@ -298,45 +302,48 @@ CM.pages.schedules = {
             <div class="text-[11.5px] text-faint">{{ t('schedules.target.' + row.target.type) }}</div>
           </template>
           <template #cell-when="{ row }">{{ summary(row).rec }}</template>
-          <template #cell-next="{ row }"><span v-if="row.running" class="text-accent">{{ t('schedules.running') }}</span><span v-else-if="!row.enabled" class="text-muted">{{ t('schedules.disabled') }}</span><span v-else>{{ when(row.nextRunAt) }}</span></template>
+          <template #cell-next="{ row }">
+            <span v-if="row.running" class="badge accent"><i class="spin"></i>{{ t('schedules.running') }}</span>
+            <span v-else-if="!row.enabled" class="text-muted">{{ t('schedules.disabled') }}</span>
+            <span v-else class="inline-flex items-center gap-1.5 tabular-nums"><cm-icon name="clock" :size="14" class="text-faint"/>{{ when(row.nextRunAt) }}</span>
+          </template>
           <template #cell-last="{ row }">
-            <template v-if="row.lastRun"><span :class="outClass(row.lastRun.outcome)">{{ t('schedules.out.' + row.lastRun.outcome) }}</span> <span class="text-[11.5px] text-faint">{{ when(row.lastRun.startedAt) }}</span></template>
+            <template v-if="row.lastRun"><span class="badge" :class="outBadge(row.lastRun.outcome)">{{ t('schedules.out.' + row.lastRun.outcome) }}</span> <span class="text-[11.5px] text-faint tabular-nums">{{ when(row.lastRun.startedAt) }}</span></template>
             <span v-else class="text-muted">{{ t('schedules.never') }}</span>
           </template>
           <template #cell-on="{ row }"><cm-switch :model-value="row.enabled" @update:model-value="toggle(row)"/></template>
           <template #cell-actions="{ row }">
-            <div class="inline-flex gap-1.5">
-              <button class="btn" :disabled="row.running" @click="runNow(row)">{{ t('schedules.runNow') }}</button>
-              <button class="btn" @click="openForm(row)">{{ t('schedules.edit') }}</button>
-              <button class="btn" @click="del.s = row; del.open = true">{{ t('common.delete') }}</button>
+            <div class="row-acts inline-flex gap-0.5">
+              <button class="icon-btn" :title="t('schedules.runNow')" :aria-label="t('schedules.runNow')" :disabled="row.running" @click="runNow(row)"><cm-icon name="play" :size="15"/></button>
+              <button class="icon-btn" :title="t('schedules.edit')" :aria-label="t('schedules.edit')" @click="openForm(row)"><cm-icon name="pencil" :size="15"/></button>
+              <button class="icon-btn danger" :title="t('common.delete')" :aria-label="t('common.delete')" @click="del.s = row; del.open = true"><cm-icon name="trash" :size="15"/></button>
             </div>
           </template>
-        </cm-table>
-      </div>
+      </cm-table>
 
-      <div class="flex flex-col bg-panel border border-line rounded-xl shadow-card">
-        <h2 class="m-0 px-4 pt-3 text-[13px] font-semibold">{{ t('schedules.history') }}</h2>
-        <cm-table :columns="hcolumns" :rows="history" :loading="!loaded" :empty="t('schedules.history.empty')">
+      <section>
+        <h2 class="section-title flex items-center gap-1.5"><cm-icon name="history" :size="14"/>{{ t('schedules.history') }}</h2>
+        <cm-table :columns="hcolumns" :rows="history" :loading="!loaded" :empty="t('schedules.history.empty')" empty-icon="history">
           <template #cell-schedule="{ row }">{{ scheduleName(row.scheduleId) }}<span v-if="row.trigger === 'manual'" class="text-[11.5px] text-faint"> · {{ t('schedules.manual') }}</span></template>
           <template #cell-profile="{ row }">{{ profileName(row.profileId) }}</template>
           <template #cell-started="{ row }">{{ when(row.startedAt) }}</template>
           <template #cell-ended="{ row }">{{ row.finishedAt ? when(row.finishedAt) : '—' }}</template>
-          <template #cell-outcome="{ row }"><span class="font-semibold" :class="outClass(row.outcome)">{{ t('schedules.out.' + row.outcome) }}</span></template>
+          <template #cell-outcome="{ row }"><span class="badge" :class="outBadge(row.outcome)"><i v-if="row.outcome === 'running'" class="spin"></i>{{ t('schedules.out.' + row.outcome) }}</span></template>
           <template #cell-details="{ row }"><span class="text-[12.5px] text-muted">{{ row.message || '' }}</span></template>
         </cm-table>
-      </div>
+      </section>
     </div>
 
-    <cm-dialog :open="form.open" :title="form.id ? t('schedules.editTitle') : t('schedules.addTitle')" :busy="form.busy" :width="560" @close="form.open = false">
+    <cm-dialog :open="form.open" :title="form.id ? t('schedules.editTitle') : t('schedules.addTitle')" icon="calendar" :busy="form.busy" :width="560" @close="form.open = false">
       <div class="flex flex-col gap-3 max-h-[70vh] overflow-auto pr-1">
         <cm-field :label="t('schedules.f.name')"><input class="input" v-model="form.name" autocomplete="off"></cm-field>
-        <div class="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
+        <div class="grid grid-cols-2 items-end gap-2 max-sm:grid-cols-1">
           <cm-field :label="t('schedules.f.target')">
             <select class="input" v-model="form.targetType">
               <option v-for="k in ['profile', 'tag', 'group']" :key="k" :value="k">{{ t('schedules.target.' + k) }}</option>
             </select>
           </cm-field>
-          <cm-field label="&nbsp;">
+          <cm-field label=" ">
             <select class="input" v-model="form.targetId">
               <option value="">{{ t('schedules.f.pick') }}</option>
               <option v-for="c in choices" :key="c.id" :value="c.id">{{ c.name }}</option>
@@ -363,8 +370,11 @@ CM.pages.schedules = {
           <cm-field v-if="form.recType !== 'every_hours'" :label="t('schedules.f.time')"><input class="input" type="time" v-model="form.at"></cm-field>
           <cm-field v-else :label="t('schedules.f.hours')"><input class="input" type="number" min="1" max="720" v-model="form.hours"></cm-field>
         </div>
-        <div v-if="form.recType === 'weekdays'" class="flex flex-wrap gap-1.5">
-          <button v-for="d in dayKeys" :key="d" type="button" class="btn" :class="form.days.includes(d) ? 'btn-start' : ''" @click="toggleDay(d)">{{ t('schedules.days.' + d) }}</button>
+        <div v-if="form.recType === 'weekdays'" class="flex flex-col gap-1.5">
+          <span class="text-[12px] font-medium text-muted">{{ t('schedules.f.days') }}</span>
+          <div class="seg self-start flex-wrap" role="group" :aria-label="t('schedules.f.days')">
+            <button v-for="d in dayKeys" :key="d" type="button" :class="{ on: form.days.includes(d) }" :aria-pressed="form.days.includes(d)" @click="toggleDay(d)">{{ t('schedules.days.' + d) }}</button>
+          </div>
         </div>
         <cm-field :label="t('schedules.f.timezone')" :hint="t('schedules.f.timezoneHint')">
           <input class="input" list="cm-zones" v-model="form.timezone" autocomplete="off" spellcheck="false">
@@ -375,7 +385,7 @@ CM.pages.schedules = {
           <cm-field v-if="form.targetType !== 'profile'" :label="t('schedules.f.concurrent')" :hint="t('schedules.f.concurrentHint')"><input class="input" type="number" min="1" max="10" v-model="form.maxConcurrent"></cm-field>
         </div>
         <div v-if="form.actionType === 'warm'" class="flex flex-col gap-2">
-          <div class="text-xs text-muted">{{ t('schedules.f.pre') }}</div>
+          <div class="section-title !m-0">{{ t('schedules.f.pre') }}</div>
           <cm-switch v-model="form.preClosed" :label="t('schedules.f.preClosed')"/>
           <cm-switch v-model="form.preProxy" :label="t('schedules.f.preProxy')"/>
           <cm-field :label="t('schedules.f.preTimeout')"><input class="input" type="number" min="0" max="3600" v-model="form.preTimeout"></cm-field>
@@ -384,11 +394,11 @@ CM.pages.schedules = {
       </div>
       <template #footer>
         <button class="btn" :disabled="form.busy" @click="form.open = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn-start" :disabled="form.busy || !form.name.trim() || !form.targetId" @click="save">{{ t('common.save') }}</button>
+        <button class="btn btn-primary" :disabled="form.busy || !form.name.trim() || !form.targetId" @click="save">{{ t('common.save') }}</button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="del.open" :title="t('schedules.deleteTitle')" :busy="del.busy" @close="del.open = false">
+    <cm-dialog :open="del.open" :title="t('schedules.deleteTitle')" icon="trash" :busy="del.busy" @close="del.open = false">
       <p class="m-0 text-[13px] text-muted">{{ t('schedules.deleteBody', { name: del.s?.name }) }}</p>
       <template #footer>
         <button class="btn" :disabled="del.busy" @click="del.open = false">{{ t('common.cancel') }}</button>
