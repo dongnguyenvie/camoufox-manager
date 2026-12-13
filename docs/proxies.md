@@ -5,6 +5,14 @@
 Proxies are stored in the library (SQLite). Add them in the Proxies page or import a file with one proxy per
 line from the CLI (`proxy import --file`, `--text`). The legacy `proxies.txt` is imported once on first start.
 
+Import saves every valid line and reports the rest: the result lists how many proxies were added, how many
+duplicates were skipped and which lines were not understood (the Proxies page keeps those lines in a box to fix
+and retry, and checks the new proxies automatically; the CLI prints them and exits with an error only when bad
+lines left nothing saved). Accepted line formats: `host:port`, `host:port:user:pass`, `user:pass@host:port`
+and `scheme://user:pass@host:port` (IPv6 as `[::1]:port`). A line may end with a change-IP link in square
+brackets, for example `host:port [https://example.com/change-ip?key=abc]`; it is stored as the proxy's
+change-IP link (http or https only).
+
 Supported upstream schemes: `http`, `https`, `socks5`, `socks5h`, `socks4a` and `socks4`.
 
 - SOCKS5 and SOCKS4a resolve destination names on the proxy (remote DNS).

@@ -119,7 +119,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         name: "proxy import",
-        summary: "Import proxies from a file, stdin or inline text; the whole list is rejected if any line is invalid",
+        summary: "Import proxies from a file, stdin or inline text; valid lines are saved, invalid ones are listed (exit 1 only if none was saved); a line may end with [https://change-ip-link]",
         args: &[],
         flags: &[
             flag("file", "<path>", "file with one proxy per line, `-` for stdin"),
