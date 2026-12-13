@@ -197,36 +197,48 @@ I18N.add({
 
       return { OSES, ex, doExport, im, fileInput, openImport, doImport, cl, doClone, bk, preview, openBulk, doBulk, fmtSize };
     },
-    template: `      <button class="btn" :title="t('transfer.importTitle')" @click="openImport">⤒ {{ t('transfer.import') }}</button>
-      <button class="btn" :title="t('transfer.bulkTitle')" @click="openBulk">＋ {{ t('transfer.bulk') }}</button>
+    template: `      <button class="btn" :title="t('transfer.importTitle')" @click="openImport"><cm-icon name="upload" :size="14"/> {{ t('transfer.import') }}</button>
+      <button class="btn" :title="t('transfer.bulkTitle')" @click="openBulk"><cm-icon name="plus" :size="14"/> {{ t('transfer.bulk') }}</button>
 
       <!-- export -->
-      <cm-dialog :open="!!exportProfile" :title="exportProfile ? t('transfer.exportTitle', { name: exportProfile.name }) : ''" :busy="ex.busy" :width="480" @close="$emit('close-export')">
+      <cm-dialog :open="!!exportProfile" :title="exportProfile ? t('transfer.exportTitle', { name: exportProfile.name }) : ''" icon="download" :busy="ex.busy" :width="480" @close="$emit('close-export')">
         <p class="m-0 text-[13px] text-muted">{{ t('transfer.exportBody') }}</p>
-        <p class="m-0 text-[12.5px] text-warn">{{ t('transfer.exportSensitive') }}</p>
-        <div v-if="exportProfile && exportProfile.running" class="banner !m-0"><cm-icon name="alert"/><div>{{ t('transfer.exportRunning') }}</div></div>
-        <div v-if="ex.error" class="text-bad text-[12.5px] break-words">{{ ex.error }}</div>
-        <div v-if="ex.result" class="text-[12.5px] flex flex-col gap-1">
-          <div>{{ t('transfer.exported', { n: ex.result.files, size: fmtSize(ex.result.size) }) }}</div>
-          <div class="text-faint">{{ t('transfer.exportPath') }}</div>
-          <div class="mono break-all select-text">{{ ex.result.path }}</div>
-          <a class="text-accent underline" :href="'/api/transfer/exports/' + encodeURIComponent(ex.result.fileName)" download>{{ t('transfer.download') }}</a>
-          <div v-if="ex.result.skipped.length" class="text-warn">{{ t('transfer.skipped', { n: ex.result.skipped.length, list: ex.result.skipped.slice(0, 5).join(', ') }) }}</div>
+        <div class="banner !m-0"><cm-icon name="lock" :size="16"/><div>{{ t('transfer.exportSensitive') }}</div></div>
+        <div v-if="exportProfile && exportProfile.running" class="banner bad !m-0"><cm-icon name="alert" :size="16"/><div>{{ t('transfer.exportRunning') }}</div></div>
+        <div v-if="ex.busy" class="flex flex-col gap-1.5">
+          <div class="text-[12px] text-muted">{{ t('transfer.exporting') }}</div>
+          <div class="h-1.5 rounded-full bg-panel2 overflow-hidden"><div class="h-full w-2/3 bg-accent rounded-full animate-pulse"></div></div>
+        </div>
+        <div v-if="ex.error" class="banner bad !m-0"><cm-icon name="alert" :size="16"/><div class="break-words">{{ ex.error }}</div></div>
+        <div v-if="ex.result" class="card p-3 text-[12.5px] flex flex-col gap-2">
+          <div class="flex items-center gap-2 font-medium text-ok">
+            <cm-icon name="check-circle" :size="16"/>
+            <span class="tabular-nums">{{ t('transfer.exported', { n: ex.result.files, size: fmtSize(ex.result.size) }) }}</span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="text-[11.5px] text-faint">{{ t('transfer.exportPath') }}</span>
+            <code class="break-all select-all p-2 rounded-s border border-line bg-panel2 text-[12px]">{{ ex.result.path }}</code>
+          </div>
+          <div>
+            <a class="btn btn-sm" :href="'/api/transfer/exports/' + encodeURIComponent(ex.result.fileName)" download><cm-icon name="download" :size="13"/> {{ t('transfer.download') }}</a>
+          </div>
+          <div v-if="ex.result.skipped.length" class="text-[12px] text-warn">{{ t('transfer.skipped', { n: ex.result.skipped.length, list: ex.result.skipped.slice(0, 5).join(', ') }) }}</div>
         </div>
         <template #footer>
           <button class="btn" :disabled="ex.busy" @click="$emit('close-export')">{{ t('common.close') }}</button>
-          <button class="btn btn-start" :disabled="ex.busy || !!(exportProfile && exportProfile.running)" @click="doExport">
-            <template v-if="ex.busy"><span class="spin"></span> {{ t('transfer.exporting') }}</template><template v-else>{{ t('transfer.exportGo') }}</template>
+          <button class="btn btn-primary" :disabled="ex.busy || !!(exportProfile && exportProfile.running)" @click="doExport">
+            <template v-if="ex.busy"><span class="spin"></span> {{ t('transfer.exporting') }}</template>
+            <template v-else><cm-icon name="download" :size="14"/> {{ t('transfer.exportGo') }}</template>
           </button>
         </template>
       </cm-dialog>
 
       <!-- import -->
-      <cm-dialog :open="im.open" :title="t('transfer.importTitleDlg')" :busy="im.busy" :width="480" @close="im.open = false">
+      <cm-dialog :open="im.open" :title="t('transfer.importTitleDlg')" icon="upload" :busy="im.busy" :width="480" @close="im.open = false">
         <p class="m-0 text-[13px] text-muted">{{ t('transfer.importBody') }}</p>
         <template v-if="!im.result">
           <cm-field :label="t('transfer.file')">
-            <input ref="fileInput" type="file" accept=".zip,application/zip" class="input" :disabled="im.busy" @change="im.file = $event.target.files[0] || null">
+            <input ref="fileInput" type="file" accept=".zip,application/zip" class="input !h-auto py-1" :disabled="im.busy" @change="im.file = $event.target.files[0] || null">
           </cm-field>
           <cm-field :label="t('transfer.nameOverride')" :hint="t('transfer.nameOverrideHint')">
             <input class="input" v-model="im.name" maxlength="80" autocomplete="off" :disabled="im.busy">
@@ -235,54 +247,71 @@ I18N.add({
             <select class="input" v-model="im.mode" :disabled="im.busy"><option value="new">{{ t('transfer.idNew') }}</option><option value="keep">{{ t('transfer.idKeep') }}</option></select>
           </cm-field>
         </template>
-        <div v-if="im.error" class="text-bad text-[12.5px] break-words">{{ im.error }}</div>
-        <div v-if="im.result" class="text-[12.5px] flex flex-col gap-1">
-          <div class="text-ok font-semibold">{{ t('transfer.imported', { name: im.result.profile.name }) }}<template v-if="im.result.keptId"> · {{ t('transfer.keptId') }}</template></div>
+        <div v-if="im.busy" class="flex flex-col gap-1.5">
+          <div class="text-[12px] text-muted">{{ t('transfer.importing') }}</div>
+          <div class="h-1.5 rounded-full bg-panel2 overflow-hidden"><div class="h-full w-2/3 bg-accent rounded-full animate-pulse"></div></div>
+        </div>
+        <div v-if="im.error" class="banner bad !m-0"><cm-icon name="alert" :size="16"/><div class="break-words">{{ im.error }}</div></div>
+        <div v-if="im.result" class="card p-3 text-[12.5px] flex flex-col gap-1.5">
+          <div class="flex items-center gap-2 text-ok font-semibold">
+            <cm-icon name="check-circle" :size="16"/>
+            <span>{{ t('transfer.imported', { name: im.result.profile.name }) }}<template v-if="im.result.keptId"> · {{ t('transfer.keptId') }}</template></span>
+          </div>
           <div v-if="im.result.proxy" class="text-muted">{{ t('transfer.proxyNote', { label: im.result.proxy.name + ' (' + im.result.proxy.scheme + '://' + im.result.proxy.host + ':' + im.result.proxy.port + ')' }) }}</div>
-          <div v-for="w in im.result.warnings" class="text-warn">{{ t('transfer.warn.' + w.code, { detail: w.detail }) }}</div>
+          <div v-for="w in im.result.warnings" class="flex items-start gap-1.5 text-warn"><cm-icon name="alert" :size="14" class="mt-0.5"/><span>{{ t('transfer.warn.' + w.code, { detail: w.detail }) }}</span></div>
         </div>
         <template #footer>
           <button class="btn" :disabled="im.busy" @click="im.open = false">{{ t('common.close') }}</button>
-          <button v-if="!im.result" class="btn btn-start" :disabled="im.busy || !im.file" @click="doImport">
-            <template v-if="im.busy"><span class="spin"></span> {{ t('transfer.importing') }}</template><template v-else>{{ t('transfer.importGo') }}</template>
+          <button v-if="!im.result" class="btn btn-primary" :disabled="im.busy || !im.file" @click="doImport">
+            <template v-if="im.busy"><span class="spin"></span> {{ t('transfer.importing') }}</template>
+            <template v-else><cm-icon name="upload" :size="14"/> {{ t('transfer.importGo') }}</template>
           </button>
         </template>
       </cm-dialog>
 
       <!-- clone -->
-      <cm-dialog :open="!!cloneProfile" :title="cloneProfile ? t('transfer.cloneTitle', { name: cloneProfile.name }) : ''" :busy="cl.busy" :width="460" @close="$emit('close-clone')">
+      <cm-dialog :open="!!cloneProfile" :title="cloneProfile ? t('transfer.cloneTitle', { name: cloneProfile.name }) : ''" icon="duplicate" :busy="cl.busy" :width="460" @close="$emit('close-clone')">
         <form id="clone-profile" class="flex flex-col gap-3" @submit.prevent="doClone">
           <p class="m-0 text-[13px] text-muted">{{ t('transfer.cloneBody') }}</p>
-          <div v-if="cloneProfile && cloneProfile.running" class="banner !m-0"><cm-icon name="alert"/><div>{{ t('transfer.exportRunning') }}</div></div>
+          <div v-if="cloneProfile && cloneProfile.running" class="banner bad !m-0"><cm-icon name="alert" :size="16"/><div>{{ t('transfer.exportRunning') }}</div></div>
           <cm-field :label="t('transfer.cloneName')"><input class="input" v-model="cl.name" maxlength="80" autocomplete="off"></cm-field>
           <cm-switch v-model="cl.newMachine" :label="t('transfer.cloneNewMachine')"/>
-          <div v-if="cl.error" class="text-bad text-[12.5px] break-words">{{ cl.error }}</div>
+          <div v-if="cl.busy" class="flex flex-col gap-1.5">
+            <div class="text-[12px] text-muted">{{ t('transfer.cloning') }}</div>
+            <div class="h-1.5 rounded-full bg-panel2 overflow-hidden"><div class="h-full w-2/3 bg-accent rounded-full animate-pulse"></div></div>
+          </div>
+          <div v-if="cl.error" class="banner bad !m-0"><cm-icon name="alert" :size="16"/><div class="break-words">{{ cl.error }}</div></div>
         </form>
         <template #footer>
           <button type="button" class="btn" :disabled="cl.busy" @click="$emit('close-clone')">{{ t('common.cancel') }}</button>
-          <button type="submit" form="clone-profile" class="btn btn-start" :disabled="cl.busy || !cl.name.trim() || !!(cloneProfile && cloneProfile.running)">
-            <template v-if="cl.busy"><span class="spin"></span> {{ t('transfer.cloning') }}</template><template v-else>{{ t('transfer.cloneGo') }}</template>
+          <button type="submit" form="clone-profile" class="btn btn-primary" :disabled="cl.busy || !cl.name.trim() || !!(cloneProfile && cloneProfile.running)">
+            <template v-if="cl.busy"><span class="spin"></span> {{ t('transfer.cloning') }}</template>
+            <template v-else><cm-icon name="duplicate" :size="14"/> {{ t('transfer.cloneGo') }}</template>
           </button>
         </template>
       </cm-dialog>
 
       <!-- bulk create -->
-      <cm-dialog :open="bk.open" :title="t('transfer.bulkTitleDlg')" :busy="bk.busy" :width="460" @close="bk.open = false">
+      <cm-dialog :open="bk.open" :title="t('transfer.bulkTitleDlg')" icon="layers" :busy="bk.busy" :width="460" @close="bk.open = false">
         <form id="bulk-create" class="flex flex-col gap-3" @submit.prevent="doBulk">
           <cm-field :label="t('transfer.pattern')" :hint="t('transfer.patternHint', { n: '{n}' })"><input class="input" v-model="bk.pattern" maxlength="80" autocomplete="off" spellcheck="false"></cm-field>
           <div class="grid grid-cols-3 gap-3">
-            <cm-field :label="t('transfer.count')"><input class="input" type="number" min="1" max="100" v-model="bk.count"></cm-field>
-            <cm-field :label="t('transfer.start')"><input class="input" type="number" min="0" v-model="bk.start"></cm-field>
+            <cm-field :label="t('transfer.count')"><input class="input tabular-nums" type="number" min="1" max="100" v-model="bk.count"></cm-field>
+            <cm-field :label="t('transfer.start')"><input class="input tabular-nums" type="number" min="0" v-model="bk.start"></cm-field>
             <cm-field :label="t('transfer.os')"><select class="input" v-model="bk.os"><option v-for="x in OSES" :key="x.k" :value="x.k">{{ x.t }}</option></select></cm-field>
           </div>
-          <div v-if="preview" class="text-[12.5px] text-muted">{{ t('transfer.preview', { list: preview }) }}</div>
-          <div v-if="bk.busy" class="text-[12.5px] text-muted">{{ t('transfer.bulkBusy') }}</div>
-          <div v-if="bk.error" class="text-bad text-[12.5px] break-words">{{ bk.error }}</div>
+          <div v-if="preview" class="px-2.5 py-1.5 rounded-s bg-panel2 border border-line text-[12px] text-muted">{{ t('transfer.preview', { list: preview }) }}</div>
+          <div v-if="bk.busy" class="flex flex-col gap-1.5">
+            <div class="text-[12px] text-muted">{{ t('transfer.bulkBusy') }}</div>
+            <div class="h-1.5 rounded-full bg-panel2 overflow-hidden"><div class="h-full w-2/3 bg-accent rounded-full animate-pulse"></div></div>
+          </div>
+          <div v-if="bk.error" class="banner bad !m-0"><cm-icon name="alert" :size="16"/><div class="break-words">{{ bk.error }}</div></div>
         </form>
         <template #footer>
-          <button type="button" class="btn" :disabled="bk.busy" @click="bk.open = false">{{ t('common.close') }}</button>
-          <button type="submit" form="bulk-create" class="btn btn-start" :disabled="bk.busy || !preview">
-            <template v-if="bk.busy"><span class="spin"></span></template><template v-else>{{ t('transfer.bulkGo') }}</template>
+          <button type="button" class="btn" :disabled="bk.busy" @click="bk.open = false">{{ t('common.cancel') }}</button>
+          <button type="submit" form="bulk-create" class="btn btn-primary" :disabled="bk.busy || !preview">
+            <template v-if="bk.busy"><span class="spin"></span></template>
+            <template v-else><cm-icon name="plus" :size="14"/> {{ t('transfer.bulkGo') }}</template>
           </button>
         </template>
       </cm-dialog>

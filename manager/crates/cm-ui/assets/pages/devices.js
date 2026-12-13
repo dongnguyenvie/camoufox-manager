@@ -158,8 +158,7 @@ I18N.add({
   },
 });
 
-/* Sidebar icon (icons.js keeps ICONS in the shared global scope). */
-ICONS.devices = ['M3 5h12v9H3z', 'M1 18h16', 'M18 8h4v11h-4z', 'M20 16h.01'];
+/* The `devices` icon is defined in components/icons.js. */
 
 {
   /* ---- QR code: byte mode, ECC M, versions 1–10 ---- */
@@ -335,13 +334,15 @@ ICONS.devices = ['M3 5h12v9H3z', 'M1 18h16', 'M18 8h4v11h-4z', 'M20 16h.01'];
       const devices = Vue.ref([]);
       const offer = Vue.ref(null);
       const left = Vue.ref(0);
-      const add = Vue.reactive({ url: '', busy: false });
+      const keyDlg = Vue.reactive({ open: false });
+      const add = Vue.reactive({ open: false, url: '', busy: false });
       const serve = Vue.reactive({ open: false, busy: false });
       const fallback = Vue.reactive({ open: false, busy: false });
       const revoke = Vue.reactive({ open: false, dev: null, busy: false });
       const syncDev = Vue.ref(null); // device whose Sync dialog is open (components/sync.js)
       const busy = Vue.reactive({ refresh: false, regen: false, ping: '' });
-      let tick = null, offerAt = 0;
+      const copied = Vue.ref(false);
+      let tick = null, copyTimer = null, offerAt = 0;
 
       const loadStatus = async fresh => {
         try { st.value = await api('/api/devices/status' + (fresh ? '?fresh=1' : '')); }
@@ -386,7 +387,7 @@ ICONS.devices = ['M3 5h12v9H3z', 'M1 18h16', 'M18 8h4v11h-4z', 'M20 16h.01'];
         add.busy = true;
         try {
           const d = await api('/api/devices/pair', { method: 'POST', body: JSON.stringify({ url: add.url.trim() }) });
-          add.url = ''; toast(t('devices.paired', { name: d.name })); await loadDevices();
+          add.url = ''; add.open = false; toast(t('devices.paired', { name: d.name })); await loadDevices();
         } catch (e) { toast(e.message, true); }
         add.busy = false;
       };
@@ -407,8 +408,15 @@ ICONS.devices = ['M3 5h12v9H3z', 'M1 18h16', 'M18 8h4v11h-4z', 'M20 16h.01'];
         try { await api('/api/devices/' + d.id + '?forget=1', { method: 'DELETE' }); await loadDevices(); } catch (e) { toast(e.message, true); }
       };
       const copy = async text => {
-        try { await navigator.clipboard.writeText(text); toast(t('common.copied')); } catch (_) { /* selectable anyway */ }
+        try {
+          await navigator.clipboard.writeText(text);
+          copied.value = true;
+          if (copyTimer) clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => { copied.value = false; }, 1500);
+          toast(t('common.copied'));
+        } catch (_) { /* selectable anyway */ }
       };
+      const openKeyDlg = () => { copied.value = false; keyDlg.open = true; if (!offer.value) loadOffer(); };
 
       Vue.onMounted(async () => {
         await loadStatus(false);
@@ -419,154 +427,232 @@ ICONS.devices = ['M3 5h12v9H3z', 'M1 18h16', 'M18 8h4v11h-4z', 'M20 16h.01'];
           if (left.value === 0 && !busy.regen) { busy.regen = true; loadOffer().finally(() => { busy.regen = false; }); }
         }, 1000);
       });
-      Vue.onUnmounted(() => { if (tick) clearInterval(tick); });
+      Vue.onUnmounted(() => { if (tick) clearInterval(tick); if (copyTimer) clearTimeout(copyTimer); });
 
       const ts = Vue.computed(() => st.value && st.value.tailscale);
       const dot = Vue.computed(() => !ts.value ? '' : ts.value.state === 'running' ? 'bg-ok' : ts.value.state === 'not_installed' ? 'bg-faint' : 'bg-bad');
-      const qr = Vue.computed(() => { try { return offer.value ? svg(offer.value.url, 196) : ''; } catch (_) { return ''; } });
+      const qr = Vue.computed(() => { try { return offer.value ? svg(offer.value.url, 180) : ''; } catch (_) { return ''; } });
       const short = fp => fp ? fp.slice(0, 16).replace(/(.{4})/g, '$1 ').trim() + '…' : '';
+      const cols = Vue.computed(() => [
+        { key: 'name', label: t('devices.colName') },
+        { key: 'url', label: t('devices.colAddress') },
+        { key: 'lastSeenAt', label: t('devices.colLastSeen') },
+        { key: 'actions', label: '', cls: 'text-right' },
+      ]);
 
       return {
-        st, ts, dot, devices, offer, left, qr, add, serve, fallback, revoke, syncDev, busy,
-        refresh, regenerate, runServe, runFallback, pair, ping, doRevoke, remove, copy, mmss, short, ago: fmt.ago,
+        st, ts, dot, devices, cols, offer, left, qr, keyDlg, add, serve, fallback, revoke, syncDev, busy, copied,
+        refresh, regenerate, runServe, runFallback, pair, ping, doRevoke, remove, copy, openKeyDlg, mmss, short, ago: fmt.ago,
       };
     },
-    template: `<cm-page :title="t('nav.devices')">
+    template: `<cm-page :title="t('nav.devices')" :count="devices.length">
     <template #actions>
-      <button class="btn" :disabled="busy.refresh" @click="refresh"><cm-icon name="refresh" :size="14"/> {{ t('common.refresh') }}</button>
+      <span v-if="ts" class="chip"><span class="dot" :class="dot"></span>{{ t('devices.status') }}: {{ t('devices.ts.' + ts.state) }}</span>
+      <span v-if="st && st.reach" class="chip max-md:hidden"><span class="dot bg-ok animate-pulse-ring"></span>{{ st.reach.plain ? t('devices.plainBadge') : t('devices.mode.' + st.reach.mode) }}</span>
+      <button class="icon-btn" :disabled="busy.refresh" :title="t('common.refresh')" :aria-label="t('common.refresh')" @click="refresh">
+        <span v-if="busy.refresh" class="spin"></span><cm-icon v-else name="refresh" :size="16"/>
+      </button>
+      <button v-if="st && st.enabled" class="btn" @click="openKeyDlg"><cm-icon name="key" :size="14"/> {{ t('devices.myLink') }}</button>
+      <button v-if="st && st.enabled" class="btn btn-primary" @click="add.open = true"><cm-icon name="plus" :size="14"/> {{ t('devices.add') }}</button>
     </template>
-    <div class="w-full max-w-[720px] mx-auto flex flex-col gap-6 py-2 overflow-auto">
+
+    <div class="w-full max-w-[820px] mx-auto flex flex-col gap-5 py-1 overflow-auto min-h-0">
       <p class="m-0 text-[13px] text-muted">{{ t('devices.intro') }}</p>
 
+      <!-- Tailscale reachability banner -->
+      <div v-if="ts && ts.state !== 'running'" class="banner !m-0" :class="ts.state === 'error' ? 'bad' : 'info'">
+        <cm-icon :name="ts.state === 'error' ? 'alert' : 'info'" :size="16"/>
+        <div class="flex-1 min-w-0">
+          <b>{{ t('devices.status') }}: {{ t('devices.ts.' + ts.state) }}</b> — {{ t('devices.hint.' + ts.state) }}<span v-if="ts.detail" class="opacity-85"> ({{ ts.detail }})</span>
+        </div>
+      </div>
+      <div v-else-if="st && st.enabled && st.reach" class="banner info !m-0">
+        <cm-icon name="wifi" :size="16"/>
+        <div class="flex-1 min-w-0">
+          <b>{{ t('devices.reachNow') }}:</b> <code class="break-all select-all">{{ st.reach.endpoint }}</code>
+          <span class="opacity-85"> ({{ t('devices.mode.' + st.reach.mode) }})</span>
+          <span v-if="st.reach.plain" class="badge warn ml-1.5">{{ t('devices.plainBadge') }}</span>
+        </div>
+      </div>
+      <div v-else-if="st && st.enabled" class="banner info !m-0">
+        <cm-icon name="info" :size="16"/>
+        <div class="flex-1 min-w-0"><b>{{ t('devices.reach') }}</b> — {{ t('devices.reachIntro') }}</div>
+      </div>
+
+      <!-- Paired devices -->
+      <section>
+        <h2 class="section-title">{{ t('devices.list') }}</h2>
+        <cm-table :columns="cols" :rows="devices" empty-icon="devices" :loading="!st">
+          <template #empty>
+            <cm-empty icon="devices" :title="t('devices.none')" :body="t('devices.intro')">
+              <button v-if="st && st.enabled" class="btn" @click="openKeyDlg"><cm-icon name="key" :size="14"/> {{ t('devices.myLink') }}</button>
+              <button v-if="st && st.enabled" class="btn btn-primary" @click="add.open = true"><cm-icon name="plus" :size="14"/> {{ t('devices.add') }}</button>
+            </cm-empty>
+          </template>
+          <template #cell-name="{ row }">
+            <div class="flex items-start gap-2.5" :class="row.revokedAt ? 'opacity-50' : ''">
+              <div class="mt-0.5 size-7 rounded-s grid place-items-center bg-panel2 text-muted shrink-0"><cm-icon name="monitor" :size="15"/></div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="dot" :class="row.revokedAt ? 'bg-faint' : (row.lastSeenAt ? 'bg-ok' : 'bg-faint/60')"></span>
+                  <span class="font-medium text-ink">{{ row.name }}</span>
+                  <span v-if="row.revokedAt" class="badge bad">{{ t('devices.revoked') }}</span>
+                </div>
+                <code class="text-[11.5px] text-faint">{{ row.id }}</code>
+              </div>
+            </div>
+          </template>
+          <template #cell-url="{ row }">
+            <code class="text-[12px] break-all text-muted" :class="row.revokedAt ? 'opacity-50' : ''">{{ row.url || t('devices.noAddress') }}</code>
+          </template>
+          <template #cell-lastSeenAt="{ row }">
+            <div :class="row.revokedAt ? 'opacity-50' : ''">
+              <div class="tabular-nums text-[12.5px]">{{ ago(row.lastSeenAt) }}</div>
+              <code v-if="row.lastSeenAddr" class="text-[11.5px] text-faint">{{ row.lastSeenAddr }}</code>
+            </div>
+          </template>
+          <template #cell-actions="{ row }">
+            <div class="row-acts justify-end">
+              <button v-if="!row.revokedAt && row.url" class="btn btn-sm mr-1" @click="syncDev = row"><cm-icon name="sync" :size="13"/> {{ t('sync.button') }}</button>
+              <button v-if="!row.revokedAt && row.url" class="icon-btn" :disabled="busy.ping === row.id" :title="t('devices.ping')" :aria-label="t('devices.ping')" @click="ping(row)">
+                <span v-if="busy.ping === row.id" class="spin"></span><cm-icon v-else name="wifi" :size="15"/>
+              </button>
+              <button v-if="!row.revokedAt" class="icon-btn danger" :title="t('devices.revoke')" :aria-label="t('devices.revoke')" @click="revoke.dev = row; revoke.open = true">
+                <cm-icon name="x-circle" :size="15"/>
+              </button>
+              <button v-else class="icon-btn danger" :title="t('devices.remove')" :aria-label="t('devices.remove')" @click="remove(row)">
+                <cm-icon name="trash" :size="15"/>
+              </button>
+            </div>
+          </template>
+        </cm-table>
+      </section>
+
+      <!-- Reachability setup (when needed or on plain fallback) -->
+      <section v-if="st && st.enabled && (!st.reach || st.reach.mode === 'tailnetIp')">
+        <h2 class="section-title">{{ t('devices.reach') }}</h2>
+        <div class="kv">
+          <div class="kv-row"><span>{{ t('devices.reachNow') }}</span>
+            <div v-if="st.reach" class="flex flex-col gap-1">
+              <code class="break-all">{{ st.reach.endpoint }}</code>
+              <span class="text-[12px] text-muted flex items-center gap-1.5 flex-wrap">{{ t('devices.mode.' + st.reach.mode) }} <span v-if="st.reach.plain" class="badge warn">{{ t('devices.plainBadge') }}</span></span>
+            </div>
+            <span v-else class="text-muted">{{ t('devices.notReachable') }}</span>
+          </div>
+          <div class="kv-row"><span></span>
+            <div class="flex flex-col gap-2 min-w-0">
+              <template v-if="st.serveAvailable">
+                <span class="text-[12px] text-muted">{{ t('devices.serveCmd') }}</span>
+                <code class="break-all p-2.5 rounded-s border border-line bg-panel2 text-[12px] select-all">{{ st.servePlan.command }}</code>
+                <div><button class="btn btn-primary" @click="serve.open = true"><cm-icon name="terminal" :size="14"/> {{ t('devices.serveRun') }}</button></div>
+              </template>
+              <span v-else-if="ts && ts.state === 'running'" class="text-[12px] text-muted">{{ t('devices.noCerts') }}</span>
+              <div v-if="!st.reach && st.tailnetIp"><button class="btn" @click="fallback.open = true"><cm-icon name="wifi" :size="14"/> {{ t('devices.fallback', { ip: st.tailnetIp }) }}</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tailscale & this device details -->
       <section>
         <h2 class="section-title">{{ t('devices.status') }}</h2>
         <div class="kv">
           <div class="kv-row"><span>{{ t('devices.state') }}</span>
             <div class="flex flex-col gap-1">
-              <span class="flex items-center gap-2"><i class="dot" :class="dot"></i>{{ ts ? t('devices.ts.' + ts.state) : '…' }}</span>
-              <span v-if="ts && ts.state !== 'running'" class="text-xs text-faint">{{ t('devices.hint.' + ts.state) }}<template v-if="ts.detail"> ({{ ts.detail }})</template></span>
+              <span class="flex items-center gap-2"><span class="dot" :class="dot"></span>{{ ts ? t('devices.ts.' + ts.state) : '…' }}</span>
+              <span v-if="ts && ts.state !== 'running'" class="text-[12px] text-faint">{{ t('devices.hint.' + ts.state) }}<template v-if="ts.detail"> ({{ ts.detail }})</template></span>
             </div>
           </div>
-          <div v-if="ts && ts.version" class="kv-row"><span>{{ t('devices.version') }}</span><code>{{ ts.version }}</code></div>
+          <div v-if="ts && ts.version" class="kv-row"><span>{{ t('devices.version') }}</span><code class="tabular-nums">{{ ts.version }}</code></div>
           <div v-if="ts && ts.dnsName" class="kv-row"><span>{{ t('devices.magicDns') }}</span><code class="break-all">{{ ts.dnsName }}</code></div>
-          <div v-if="ts && ts.ips.length" class="kv-row"><span>{{ t('devices.ips') }}</span><code class="break-all">{{ ts.ips.join(', ') }}</code></div>
-          <div v-if="ts && ts.state === 'running'" class="kv-row"><span>{{ t('devices.https') }}</span><span>{{ ts.httpsCerts ? t('devices.on') : t('devices.off') }}</span></div>
+          <div v-if="ts && ts.ips.length" class="kv-row"><span>{{ t('devices.ips') }}</span><code class="break-all tabular-nums">{{ ts.ips.join(', ') }}</code></div>
+          <div v-if="ts && ts.state === 'running'" class="kv-row"><span>{{ t('devices.https') }}</span>
+            <div><span class="badge" :class="ts.httpsCerts ? 'ok' : ''">{{ ts.httpsCerts ? t('devices.on') : t('devices.off') }}</span></div>
+          </div>
           <div v-if="st" class="kv-row"><span>{{ t('devices.thisDevice') }}</span>
-            <div class="flex flex-col gap-1"><span>{{ st.me.name }}</span><code class="text-xs text-faint" :title="st.me.fingerprint">{{ t('devices.fingerprint') }}: {{ short(st.me.fingerprint) }}</code></div>
-          </div>
-          <div v-if="st" class="kv-row"><span>{{ t('devices.listeners') }}</span><code class="break-all">{{ st.listeners.join(', ') || '—' }}</code></div>
-        </div>
-      </section>
-
-      <section v-if="st && st.enabled">
-        <h2 class="section-title">{{ t('devices.reach') }}</h2>
-        <p class="m-0 text-[13px] text-muted" style="margin-bottom:8px">{{ t('devices.reachIntro') }}</p>
-        <div class="kv">
-          <div class="kv-row"><span>{{ t('devices.reachNow') }}</span>
-            <div v-if="st.reach" class="flex flex-col gap-1">
-              <code class="break-all">{{ st.reach.endpoint }}</code>
-              <span class="text-xs text-faint">{{ t('devices.mode.' + st.reach.mode) }} <span v-if="st.reach.plain" class="chip">{{ t('devices.plainBadge') }}</span></span>
-            </div>
-            <span v-else class="text-muted">{{ t('devices.notReachable') }}</span>
-          </div>
-          <div v-if="!st.reach || st.reach.mode === 'tailnetIp'" class="kv-row"><span></span>
-            <div class="flex flex-col gap-2 min-w-0">
-              <template v-if="st.serveAvailable">
-                <span class="text-xs text-faint">{{ t('devices.serveCmd') }}</span>
-                <code class="break-all p-2 rounded-lg border border-line bg-panel2 text-[12px]" style="user-select:all">{{ st.servePlan.command }}</code>
-                <div><button class="btn btn-start" @click="serve.open = true">{{ t('devices.serveRun') }}</button></div>
-              </template>
-              <span v-else-if="ts && ts.state === 'running'" class="text-xs text-muted">{{ t('devices.noCerts') }}</span>
-              <div v-if="!st.reach && st.tailnetIp"><button class="btn" @click="fallback.open = true">{{ t('devices.fallback', { ip: st.tailnetIp }) }}</button></div>
+            <div class="flex flex-col gap-0.5">
+              <span>{{ st.me.name }}</span>
+              <code class="text-[11.5px] text-faint" :title="st.me.fingerprint">{{ t('devices.fingerprint') }}: {{ short(st.me.fingerprint) }}</code>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section v-if="st && st.enabled">
-        <h2 class="section-title">{{ t('devices.myLink') }}</h2>
-        <p class="m-0 text-[13px] text-muted" style="margin-bottom:8px">{{ offer ? t('devices.myLinkIntro') : t('devices.linkNeedsReach') }}</p>
-        <div v-if="offer" class="kv">
-          <div class="flex gap-4 flex-wrap items-start p-3">
-            <div class="rounded-lg border border-line bg-white" style="line-height:0;padding:4px;background:#fff" v-html="qr"></div>
-            <div class="flex flex-col gap-2 flex-1 min-w-0" style="min-width:220px">
-              <code class="break-all p-2 rounded-lg border border-line bg-panel2 text-[12px]" style="user-select:all">{{ offer.url }}</code>
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-xs text-faint">{{ t('devices.code') }}</span><code>{{ offer.code }}</code>
-              </div>
-              <span class="text-xs" :class="left > 60 ? 'text-faint' : 'text-bad'">{{ left > 0 ? t('devices.expiresIn', { t: mmss(left) }) : t('devices.expired') }}</span>
-              <div class="flex gap-2 flex-wrap">
-                <button class="btn" @click="copy(offer.url)"><cm-icon name="copy" :size="14"/> {{ t('devices.copyLink') }}</button>
-                <button class="btn" :disabled="busy.regen" @click="regenerate"><cm-icon name="refresh" :size="14"/> {{ t('devices.regenerate') }}</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section v-if="st && st.enabled">
-        <h2 class="section-title">{{ t('devices.add') }}</h2>
-        <form class="kv" @submit.prevent="add.url.trim() && pair()">
-          <div class="kv-row"><span>{{ t('devices.addIntro') }}</span>
-            <div class="flex gap-2 flex-wrap">
-              <input class="input flex-1 min-w-0" v-model="add.url" autocomplete="off" spellcheck="false" :placeholder="t('devices.addPh')">
-              <button class="btn btn-start" type="submit" :disabled="add.busy || !add.url.trim()"><i v-if="add.busy" class="spin"></i>{{ t('devices.pair') }}</button>
-            </div>
-          </div>
-        </form>
-      </section>
-
-      <section>
-        <h2 class="section-title">{{ t('devices.list') }}</h2>
-        <p v-if="!devices.length" class="m-0 text-[13px] text-muted">{{ t('devices.none') }}</p>
-        <div v-else class="kv">
-          <table class="list-tbl">
-            <thead><tr><th>{{ t('devices.colName') }}</th><th>{{ t('devices.colAddress') }}</th><th>{{ t('devices.colLastSeen') }}</th><th></th></tr></thead>
-            <tbody>
-              <tr v-for="d in devices" :key="d.id" :class="d.revokedAt ? 'opacity-50' : ''">
-                <td>{{ d.name }} <span v-if="d.revokedAt" class="chip">{{ t('devices.revoked') }}</span><br><code class="text-xs text-faint">{{ d.id }}</code></td>
-                <td><code class="text-xs break-all">{{ d.url || t('devices.noAddress') }}</code></td>
-                <td>{{ ago(d.lastSeenAt) }}<br><code v-if="d.lastSeenAddr" class="text-xs text-faint">{{ d.lastSeenAddr }}</code></td>
-                <td>
-                  <div class="flex gap-2 flex-wrap justify-end">
-                    <button v-if="!d.revokedAt && d.url" class="btn btn-start" @click="syncDev = d">{{ t('sync.button') }}</button>
-                    <button v-if="!d.revokedAt && d.url" class="btn" :disabled="busy.ping === d.id" @click="ping(d)">{{ t('devices.ping') }}</button>
-                    <button v-if="!d.revokedAt" class="btn" @click="revoke.dev = d; revoke.open = true">{{ t('devices.revoke') }}</button>
-                    <button v-else class="btn" @click="remove(d)">{{ t('devices.remove') }}</button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <div v-if="st" class="kv-row"><span>{{ t('devices.listeners') }}</span><code class="break-all tabular-nums">{{ st.listeners.join(', ') || '—' }}</code></div>
         </div>
       </section>
     </div>
 
     <cm-sync v-if="syncDev" :device="syncDev" @close="syncDev = null"/>
 
-    <cm-dialog :open="serve.open" :title="t('devices.serveTitle')" :busy="serve.busy" :width="560" @close="serve.open = false">
-      <p class="m-0 text-[13px] text-muted">{{ t('devices.serveBody') }}</p>
-      <code v-if="st" class="break-all p-3 rounded-lg border border-line bg-panel2 text-[12.5px]">{{ st.servePlan.command }}</code>
-      <p class="m-0 text-xs text-faint">{{ t('devices.serveUndo') }} <code v-if="st">{{ st.servePlan.undo }}</code></p>
+    <!-- Pairing key dialog -->
+    <cm-dialog :open="keyDlg.open" :title="t('devices.myLink')" icon="key" :width="520" @close="keyDlg.open = false">
+      <p class="m-0 text-[13px] text-muted">{{ offer ? t('devices.myLinkIntro') : t('devices.linkNeedsReach') }}</p>
+      <div v-if="offer" class="flex gap-4 flex-wrap items-start">
+        <div class="rounded-m border border-line bg-white p-1.5 leading-none shrink-0" v-html="qr"></div>
+        <div class="flex flex-col gap-2.5 flex-1 min-w-[220px]">
+          <code class="break-all p-2.5 rounded-s border border-line bg-panel2 text-[12px] select-all">{{ offer.url }}</code>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[12px] text-muted">{{ t('devices.code') }}</span>
+            <code class="font-semibold">{{ offer.code }}</code>
+            <span class="badge tabular-nums" :class="left > 60 ? '' : 'bad'">{{ left > 0 ? t('devices.expiresIn', { t: mmss(left) }) : t('devices.expired') }}</span>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button class="btn btn-primary" @click="copy(offer.url)">
+              <cm-icon :name="copied ? 'check' : 'copy'" :size="14"/> {{ copied ? t('common.copied') : t('devices.copyLink') }}
+            </button>
+            <button class="btn" :disabled="busy.regen" @click="regenerate">
+              <span v-if="busy.regen" class="spin"></span><cm-icon v-else name="refresh" :size="14"/> {{ t('devices.regenerate') }}
+            </button>
+          </div>
+        </div>
+      </div>
       <template #footer>
-        <button class="btn" :disabled="serve.busy" @click="serve.open = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn-start" :disabled="serve.busy" @click="runServe">{{ t('devices.serveConfirm') }}</button>
+        <button class="btn" @click="keyDlg.open = false">{{ t('common.close') }}</button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="fallback.open" :title="t('devices.fallbackTitle')" :busy="fallback.busy" :width="520" @close="fallback.open = false">
+    <!-- Add a device dialog -->
+    <cm-dialog :open="add.open" :title="t('devices.add')" icon="link" :busy="add.busy" :width="460" @close="add.open = false">
+      <form id="pair-device" class="flex flex-col gap-3" @submit.prevent="add.url.trim() && pair()">
+        <cm-field :label="t('devices.addIntro')">
+          <input class="input mono" v-model="add.url" autocomplete="off" spellcheck="false" :placeholder="t('devices.addPh')">
+        </cm-field>
+      </form>
+      <template #footer>
+        <button type="button" class="btn" :disabled="add.busy" @click="add.open = false">{{ t('common.cancel') }}</button>
+        <button type="submit" form="pair-device" class="btn btn-primary" :disabled="add.busy || !add.url.trim()">
+          <span v-if="add.busy" class="spin"></span><cm-icon v-else name="link" :size="14"/> {{ t('devices.pair') }}
+        </button>
+      </template>
+    </cm-dialog>
+
+    <cm-dialog :open="serve.open" :title="t('devices.serveTitle')" icon="terminal" :busy="serve.busy" :width="560" @close="serve.open = false">
+      <p class="m-0 text-[13px] text-muted">{{ t('devices.serveBody') }}</p>
+      <code v-if="st" class="break-all p-3 rounded-s border border-line bg-panel2 text-[12.5px] select-all">{{ st.servePlan.command }}</code>
+      <p class="m-0 text-[12px] text-faint">{{ t('devices.serveUndo') }} <code v-if="st">{{ st.servePlan.undo }}</code></p>
+      <template #footer>
+        <button class="btn" :disabled="serve.busy" @click="serve.open = false">{{ t('common.cancel') }}</button>
+        <button class="btn btn-primary" :disabled="serve.busy" @click="runServe">
+          <span v-if="serve.busy" class="spin"></span>{{ t('devices.serveConfirm') }}
+        </button>
+      </template>
+    </cm-dialog>
+
+    <cm-dialog :open="fallback.open" :title="t('devices.fallbackTitle')" icon="wifi" :busy="fallback.busy" :width="520" @close="fallback.open = false">
       <p class="m-0 text-[13px] text-muted">{{ t('devices.fallbackBody', { addr: st && (st.tailnetIp + ':' + st.syncPort) }) }}</p>
       <template #footer>
         <button class="btn" :disabled="fallback.busy" @click="fallback.open = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn-start" :disabled="fallback.busy" @click="runFallback">{{ t('devices.fallbackConfirm', { addr: st && (st.tailnetIp + ':' + st.syncPort) }) }}</button>
+        <button class="btn btn-primary" :disabled="fallback.busy" @click="runFallback">
+          <span v-if="fallback.busy" class="spin"></span>{{ t('devices.fallbackConfirm', { addr: st && (st.tailnetIp + ':' + st.syncPort) }) }}
+        </button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="revoke.open" :title="t('devices.revokeTitle')" :busy="revoke.busy" @close="revoke.open = false">
+    <cm-dialog :open="revoke.open" :title="t('devices.revokeTitle')" icon="trash" :busy="revoke.busy" @close="revoke.open = false">
       <p class="m-0 text-[13px] text-muted">{{ t('devices.revokeBody', { name: revoke.dev && revoke.dev.name }) }}</p>
       <template #footer>
         <button class="btn" :disabled="revoke.busy" @click="revoke.open = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn-stop" :disabled="revoke.busy" @click="doRevoke">{{ t('devices.revoke') }}</button>
+        <button class="btn btn-danger" :disabled="revoke.busy" @click="doRevoke">
+          <span v-if="revoke.busy" class="spin"></span>{{ t('devices.revoke') }}
+        </button>
       </template>
     </cm-dialog>
   </cm-page>`,
