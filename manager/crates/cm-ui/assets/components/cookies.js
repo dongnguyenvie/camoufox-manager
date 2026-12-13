@@ -133,50 +133,56 @@ CM.components.CmCookies = {
     const skipText = c => t('cookies.skip.' + c.code) + ' × ' + c.count;
     return { format, text, fileName, mode, busy, report, fileInput, locked, download, pick, run, skipText };
   },
-  template: `<cm-dialog :open="!!profile" :title="profile ? t('cookies.title', { name: profile.name }) : ''" :busy="busy" :width="520" @close="$emit('close')">
-    <div v-if="locked" class="rounded-lg border border-line bg-bg px-3 py-2 text-[13px] text-bad">{{ t('cookies.running') }}</div>
+  template: `<cm-dialog :open="!!profile" :title="profile ? t('cookies.title', { name: profile.name }) : ''" icon="cookie" :busy="busy" :width="520" @close="$emit('close')">
+    <div v-if="locked" class="banner bad !mb-0"><cm-icon name="alert" :size="16" class="mt-0.5"/><span>{{ t('cookies.running') }}</span></div>
     <template v-else>
       <section class="flex flex-col gap-2">
-        <h3 class="m-0 text-[13px] font-semibold">{{ t('cookies.export') }}</h3>
-        <p class="m-0 text-xs text-muted">{{ t('cookies.exportHint') }}</p>
+        <h3 class="section-title !px-0 !mb-0">{{ t('cookies.export') }}</h3>
+        <p class="m-0 text-[12px] text-muted">{{ t('cookies.exportHint') }}</p>
         <div class="flex gap-2">
           <select class="input flex-1" v-model="format" :disabled="busy">
             <option value="json">{{ t('cookies.formatJson') }}</option>
             <option value="netscape">{{ t('cookies.formatNetscape') }}</option>
           </select>
-          <button class="btn" :disabled="busy" @click="download">{{ t('cookies.download') }}</button>
+          <button class="btn" :disabled="busy" @click="download"><cm-icon name="download" :size="14"/> {{ t('cookies.download') }}</button>
         </div>
       </section>
-      <hr class="border-line w-full">
-      <section class="flex flex-col gap-2">
-        <h3 class="m-0 text-[13px] font-semibold">{{ t('cookies.import') }}</h3>
-        <p class="m-0 text-xs text-muted">{{ t('cookies.importHint') }}</p>
+      <hr class="border-0 border-t border-line w-full m-0">
+      <section class="flex flex-col gap-2.5">
+        <h3 class="section-title !px-0 !mb-0">{{ t('cookies.import') }}</h3>
+        <p class="m-0 text-[12px] text-muted">{{ t('cookies.importHint') }}</p>
         <div class="flex items-center gap-2">
-          <button class="btn" :disabled="busy" @click="fileInput.click()">{{ t('cookies.chooseFile') }}</button>
-          <span class="text-xs text-muted truncate">{{ fileName }}</span>
+          <button class="btn" :disabled="busy" @click="fileInput.click()"><cm-icon name="file" :size="14"/> {{ t('cookies.chooseFile') }}</button>
+          <span class="text-[12px] text-muted truncate">{{ fileName }}</span>
           <input ref="fileInput" type="file" accept=".json,.txt,text/plain,application/json" class="hidden" @change="pick">
         </div>
-        <textarea class="input font-mono text-xs h-28" v-model="text" :placeholder="t('cookies.paste')" :disabled="busy" spellcheck="false"></textarea>
-        <label class="flex items-start gap-2 text-[13px] cursor-pointer">
-          <input type="radio" value="domains" v-model="mode" class="mt-1"><span>{{ t('cookies.modeDomains') }}<br><span class="text-xs text-faint">{{ t('cookies.modeDomainsHint') }}</span></span>
-        </label>
-        <label class="flex items-start gap-2 text-[13px] cursor-pointer">
-          <input type="radio" value="all" v-model="mode" class="mt-1"><span>{{ t('cookies.modeAll') }}<br><span class="text-xs text-faint">{{ t('cookies.modeAllHint') }}</span></span>
-        </label>
-        <div v-if="report" class="rounded-lg border border-line bg-bg px-3 py-2 text-[13px] flex flex-col gap-1">
-          <b>{{ t('cookies.report', { imported: report.imported, total: report.total }) }}</b>
-          <span v-if="report.domains.length" class="text-xs text-muted break-words">{{ t('cookies.reportDomains', { list: report.domains.join(', ') }) }}</span>
-          <span v-if="report.sessionExtended" class="text-xs text-muted">{{ t('cookies.reportSession', { n: report.sessionExtended }) }}</span>
+        <textarea class="input mono h-28" v-model="text" :placeholder="t('cookies.paste')" :disabled="busy" spellcheck="false"></textarea>
+        <div class="kv">
+          <label class="flex items-start gap-2.5 px-3 py-2.5 border-b border-line text-[13px] cursor-pointer hover:bg-hover transition-colors">
+            <input type="radio" value="domains" v-model="mode" class="mt-0.5">
+            <span class="flex flex-col gap-0.5"><span>{{ t('cookies.modeDomains') }}</span><span class="text-[11.5px] text-faint">{{ t('cookies.modeDomainsHint') }}</span></span>
+          </label>
+          <label class="flex items-start gap-2.5 px-3 py-2.5 text-[13px] cursor-pointer hover:bg-hover transition-colors">
+            <input type="radio" value="all" v-model="mode" class="mt-0.5">
+            <span class="flex flex-col gap-0.5"><span>{{ t('cookies.modeAll') }}</span><span class="text-[11.5px] text-faint">{{ t('cookies.modeAllHint') }}</span></span>
+          </label>
+        </div>
+        <div v-if="report" class="rounded-m border border-line bg-panel2 px-3.5 py-2.5 text-[13px] flex flex-col gap-1">
+          <div class="flex items-center gap-1.5 font-semibold text-ink"><cm-icon name="check-circle" :size="15" class="text-ok"/>{{ t('cookies.report', { imported: report.imported, total: report.total }) }}</div>
+          <span v-if="report.domains.length" class="text-[12px] text-muted break-words">{{ t('cookies.reportDomains', { list: report.domains.join(', ') }) }}</span>
+          <span v-if="report.sessionExtended" class="text-[12px] text-muted">{{ t('cookies.reportSession', { n: report.sessionExtended }) }}</span>
           <template v-if="report.skipped">
-            <span class="text-xs text-bad">{{ t('cookies.skipped', { n: report.skipped }) }}</span>
-            <ul class="m-0 pl-4 text-xs text-muted"><li v-for="c in report.skippedReasons" :key="c.code">{{ skipText(c) }}</li></ul>
+            <span class="text-[12px] text-bad font-medium">{{ t('cookies.skipped', { n: report.skipped }) }}</span>
+            <ul class="m-0 pl-4 text-[12px] text-muted"><li v-for="c in report.skippedReasons" :key="c.code">{{ skipText(c) }}</li></ul>
           </template>
         </div>
       </section>
     </template>
     <template #footer>
       <button class="btn" :disabled="busy" @click="$emit('close')">{{ t('cookies.close') }}</button>
-      <button v-if="!locked" class="btn btn-start":disabled="busy || !text.trim()" @click="run">{{ busy ? t('cookies.importing') : t('cookies.run') }}</button>
+      <button v-if="!locked" class="btn btn-primary" :disabled="busy || !text.trim()" @click="run">
+        <span v-if="busy" class="spin"></span><cm-icon v-else name="upload" :size="14"/> {{ busy ? t('cookies.importing') : t('cookies.run') }}
+      </button>
     </template>
   </cm-dialog>`,
 };

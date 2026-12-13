@@ -13,6 +13,7 @@ I18N.add({
     'tpl.tab.extensions': 'Extensions',
     'tpl.intro': 'A template keeps reusable settings, never a machine: every profile made from it pins its own new hardware fingerprint.',
     'tpl.new': 'New template',
+    'tpl.emptyTitle': 'No templates yet',
     'tpl.empty': 'No templates yet. Create one here, or use the star button on a profile to save its settings.',
     'tpl.col.name': 'Name',
     'tpl.col.os': 'OS',
@@ -52,6 +53,7 @@ I18N.add({
     'tpl.ext.upload': 'Upload .xpi',
     'tpl.ext.uploaded': 'Added {name}',
     'tpl.ext.empty': 'No extensions yet.',
+    'tpl.ext.emptyBody': 'Upload a Firefox .xpi add-on to assign it to profiles or templates.',
     'tpl.ext.col.name': 'Name',
     'tpl.ext.col.id': 'Add-on id',
     'tpl.ext.col.version': 'Version',
@@ -82,6 +84,7 @@ I18N.add({
     'tpl.tab.extensions': 'Extension',
     'tpl.intro': 'Template chỉ giữ thiết lập dùng lại, không giữ máy: mỗi profile tạo từ nó tự ghim một fingerprint phần cứng mới.',
     'tpl.new': 'Template mới',
+    'tpl.emptyTitle': 'Chưa có template nào',
     'tpl.empty': 'Chưa có template. Tạo ở đây, hoặc bấm nút ngôi sao ở một profile để lưu thiết lập của nó.',
     'tpl.col.name': 'Tên',
     'tpl.col.os': 'HĐH',
@@ -121,6 +124,7 @@ I18N.add({
     'tpl.ext.upload': 'Tải lên .xpi',
     'tpl.ext.uploaded': 'Đã thêm {name}',
     'tpl.ext.empty': 'Chưa có extension nào.',
+    'tpl.ext.emptyBody': 'Tải lên tệp .xpi của Firefox để gán cho profile hoặc template.',
     'tpl.ext.col.name': 'Tên',
     'tpl.ext.col.id': 'Id add-on',
     'tpl.ext.col.version': 'Phiên bản',
@@ -186,21 +190,24 @@ CM.pages.templates = {
 
     const proxyName = id => { const p = proxies.value.find(x => x.id === id); return p ? (p.name && p.name !== p.label ? p.name : p.label) : '#' + id; };
     const tagOf = id => tags.value.find(x => x.id === id);
+    const tagStyle = id => {
+      const c = tagOf(id)?.color;
+      return c ? { background: `color-mix(in srgb, ${c} 14%, transparent)`, color: c } : null;
+    };
     const groupName = id => groups.value.find(x => x.id === id)?.name;
     const extName = id => extensions.value.find(x => x.id === id)?.name || '#' + id;
     const summary = tp => {
       const s = tp.settings || {}, out = [];
-      if (s.startUrl) out.push(s.startUrl);
-      if (s.screen) out.push(s.screen);
-      if (s.window) out.push('⬚ ' + s.window);
-      if (s.locale) out.push(s.locale);
-      if (s.timezone) out.push(s.timezone);
-      if (s.webrtc && s.webrtc !== 'replace') out.push('WebRTC ' + s.webrtc);
-      if (s.fonts?.length) out.push('+' + s.fonts.length + ' fonts');
-      if (s.humanize) out.push('humanize');
+      if (s.startUrl) out.push({ text: s.startUrl });
+      if (s.screen) out.push({ text: s.screen });
+      if (s.window) out.push({ text: s.window, icon: 'monitor' });
+      if (s.locale) out.push({ text: s.locale });
+      if (s.timezone) out.push({ text: s.timezone });
+      if (s.webrtc && s.webrtc !== 'replace') out.push({ text: 'WebRTC ' + s.webrtc });
+      if (s.fonts?.length) out.push({ text: '+' + s.fonts.length + ' fonts' });
+      if (s.humanize) out.push({ text: 'humanize' });
       return out;
     };
-
     // ---- template form ----
     const form = reactive({ open: false, busy: false, f: blank() });
     const openForm = tp => { form.f = tp ? toForm(tp) : blank(); form.open = true; };
@@ -278,166 +285,223 @@ CM.pages.templates = {
       { key: 'actions', label: '', cls: 'text-right whitespace-nowrap', hcls: 'text-right' },
     ]);
     const extCols = computed(() => [
-      { key: 'name', label: t('tpl.ext.col.name') }, { key: 'addonId', label: t('tpl.ext.col.id'), cls: 'font-mono text-[12px]' },
-      { key: 'version', label: t('tpl.ext.col.version') }, { key: 'used', label: t('tpl.ext.col.used') },
+      { key: 'name', label: t('tpl.ext.col.name') }, { key: 'addonId', label: t('tpl.ext.col.id'), cls: 'font-mono text-[12px] text-muted' },
+      { key: 'version', label: t('tpl.ext.col.version') }, { key: 'used', label: t('tpl.ext.col.used'), cls: 'tabular-nums' },
       { key: 'actions', label: '', cls: 'text-right whitespace-nowrap', hcls: 'text-right' },
     ]);
 
-    return { TPL_OSES, WEBRTC, osName, tab, loaded, templates, extensions, proxies, tags, groups, profiles, proxyName, tagOf, groupName, extName, summary, toggle,
+    return { TPL_OSES, WEBRTC, osName, tab, loaded, templates, extensions, proxies, tags, groups, profiles, proxyName, tagOf, tagStyle, groupName, extName, summary, toggle,
       form, openForm, saveForm, del, doDelete, mk, openMake, doMake, fileInput, uploading, upload, xdel, doDeleteExt, asg, openAssign, doAssign, tplCols, extCols };
   },
-  template: `<cm-page :title="t('nav.templates')">
+  template: `<cm-page :title="t('nav.templates')" :count="tab === 'templates' ? templates.length : extensions.length">
     <template #tools>
-      <div class="inline-flex gap-1">
-        <button class="btn" :class="tab === 'templates' ? '!bg-accent2 !text-accent' : ''" @click="tab = 'templates'">{{ t('tpl.tab.templates') }} <span class="text-faint">{{ templates.length }}</span></button>
-        <button class="btn" :class="tab === 'extensions' ? '!bg-accent2 !text-accent' : ''" @click="tab = 'extensions'">{{ t('tpl.tab.extensions') }} <span class="text-faint">{{ extensions.length }}</span></button>
+      <div class="seg" role="group" :aria-label="t('nav.templates')">
+        <button type="button" class="inline-flex items-center gap-1.5" :class="{ on: tab === 'templates' }" :aria-pressed="tab === 'templates'" @click="tab = 'templates'">
+          <cm-icon name="layers" :size="13"/>{{ t('tpl.tab.templates') }}
+          <span class="text-[11px] text-faint tabular-nums">{{ templates.length }}</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-1.5" :class="{ on: tab === 'extensions' }" :aria-pressed="tab === 'extensions'" @click="tab = 'extensions'">
+          <cm-icon name="puzzle" :size="13"/>{{ t('tpl.tab.extensions') }}
+          <span class="text-[11px] text-faint tabular-nums">{{ extensions.length }}</span>
+        </button>
       </div>
     </template>
     <template #actions>
-      <button v-if="tab === 'templates'" class="btn btn-start" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('tpl.new') }}</button>
+      <button v-if="tab === 'templates'" class="btn btn-primary" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('tpl.new') }}</button>
       <template v-else>
         <input ref="fileInput" type="file" accept=".xpi,application/x-xpinstall,application/zip" class="hidden" @change="upload">
-        <button class="btn btn-start" :disabled="uploading" @click="fileInput.click()"><span v-if="uploading" class="spin"></span><cm-icon v-else name="plus" :size="14"/> {{ t('tpl.ext.upload') }}</button>
+        <button class="btn btn-primary" :disabled="uploading" @click="fileInput.click()">
+          <span v-if="uploading" class="spin"></span><cm-icon v-else name="upload" :size="14"/> {{ t('tpl.ext.upload') }}
+        </button>
       </template>
     </template>
 
     <template v-if="tab === 'templates'">
-      <p class="m-0 mb-3 text-[13px] text-muted">{{ t('tpl.intro') }}</p>
-      <div class="min-h-0 flex flex-col bg-panel border border-line rounded-xl shadow-card">
-        <cm-table :columns="tplCols" :rows="templates" :loading="!loaded" :empty="t('tpl.empty')">
-          <template #cell-name="{ row }"><div class="font-semibold">{{ row.name }}</div></template>
-          <template #cell-os="{ row }">{{ osName(row.os) }}</template>
-          <template #cell-settings="{ row }">
-            <div class="flex flex-wrap gap-1"><span v-for="s in summary(row)" :key="s" class="chip !py-[2px]">{{ s }}</span><span v-if="!summary(row).length" class="text-faint">—</span></div>
-          </template>
-          <template #cell-proxy="{ row }">{{ row.proxyId ? proxyName(row.proxyId) : '—' }}</template>
-          <template #cell-org="{ row }">
-            <div class="flex flex-wrap gap-1">
-              <span v-if="row.groupId" class="chip !py-[2px]">▣ {{ groupName(row.groupId) }}</span>
-              <span v-for="id in row.tags" :key="id" class="chip !py-[2px]">{{ tagOf(id)?.name || '#' + id }}</span>
-              <span v-if="!row.groupId && !row.tags.length" class="text-faint">—</span>
-            </div>
-          </template>
-          <template #cell-extensions="{ row }">
-            <div class="flex flex-wrap gap-1"><span v-for="id in row.extensions" :key="id" class="chip !py-[2px]">{{ extName(id) }}</span><span v-if="!row.extensions.length" class="text-faint">—</span></div>
-          </template>
-          <template #cell-actions="{ row }">
-            <div class="inline-flex gap-1.5">
-              <button class="btn" @click="openMake(row)">{{ t('tpl.createProfiles') }}</button>
-              <button class="btn" @click="openForm(row)">{{ t('tpl.edit') }}</button>
-              <button class="btn" @click="del.tp = row">{{ t('common.delete') }}</button>
-            </div>
-          </template>
-        </cm-table>
-      </div>
+      <p class="m-0 mb-3 text-[12.5px] text-muted">{{ t('tpl.intro') }}</p>
+      <cm-table :columns="tplCols" :rows="templates" :loading="!loaded" empty-icon="layers" :empty="t('tpl.emptyTitle')">
+        <template #empty>
+          <cm-empty icon="layers" :title="t('tpl.emptyTitle')" :body="t('tpl.empty')">
+            <button class="btn btn-primary" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('tpl.new') }}</button>
+          </cm-empty>
+        </template>
+        <template #cell-name="{ row }"><div class="font-medium text-ink whitespace-nowrap">{{ row.name }}</div></template>
+        <template #cell-os="{ row }"><span class="badge">{{ osName(row.os) }}</span></template>
+        <template #cell-settings="{ row }">
+          <div class="flex flex-wrap gap-1">
+            <span v-for="s in summary(row)" :key="s.text" class="chip !h-[20px] !px-2 !text-[11.5px]">
+              <cm-icon v-if="s.icon" :name="s.icon" :size="11"/>{{ s.text }}
+            </span>
+            <span v-if="!summary(row).length" class="text-faint">—</span>
+          </div>
+        </template>
+        <template #cell-proxy="{ row }">
+          <span v-if="row.proxyId" class="text-[12.5px] whitespace-nowrap">{{ proxyName(row.proxyId) }}</span>
+          <span v-else class="text-faint">—</span>
+        </template>
+        <template #cell-org="{ row }">
+          <div class="flex flex-wrap gap-1">
+            <span v-if="row.groupId" class="chip !h-[20px] !px-2 !text-[11.5px]"><cm-icon name="folder" :size="11"/>{{ groupName(row.groupId) }}</span>
+            <span v-for="id in row.tags" :key="id" class="inline-flex items-center gap-1 h-[20px] px-2 rounded-full text-[11.5px] font-medium"
+                  :class="tagOf(id)?.color ? '' : 'bg-panel2 border border-line text-muted'" :style="tagStyle(id)">
+              {{ tagOf(id)?.name || '#' + id }}
+            </span>
+            <span v-if="!row.groupId && !row.tags.length" class="text-faint">—</span>
+          </div>
+        </template>
+        <template #cell-extensions="{ row }">
+          <span v-if="row.extensions.length" class="badge accent tabular-nums" :title="row.extensions.map(extName).join(', ')">
+            <cm-icon name="puzzle" :size="11"/> {{ row.extensions.length }}
+          </span>
+          <span v-else class="text-faint">—</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <span class="row-acts">
+            <button class="btn btn-sm mr-1" @click="openMake(row)"><cm-icon name="plus" :size="12"/> {{ t('tpl.createProfiles') }}</button>
+            <button class="icon-btn" :title="t('tpl.edit')" :aria-label="t('tpl.edit')" @click="openForm(row)"><cm-icon name="pencil" :size="15"/></button>
+            <span class="sep"></span>
+            <button class="icon-btn danger" :title="t('common.delete')" :aria-label="t('common.delete')" @click="del.tp = row"><cm-icon name="trash" :size="15"/></button>
+          </span>
+        </template>
+      </cm-table>
     </template>
 
     <template v-else>
-      <p class="m-0 mb-1 text-[13px] text-muted">{{ t('tpl.extPageIntro') }}</p>
-      <p class="m-0 mb-3 text-[12px] text-faint">{{ t('tpl.ext.limits') }}</p>
-      <div class="min-h-0 flex flex-col bg-panel border border-line rounded-xl shadow-card">
-        <cm-table :columns="extCols" :rows="extensions" :loading="!loaded" :empty="t('tpl.ext.empty')">
-          <template #cell-name="{ row }"><div class="font-semibold">{{ row.name }}</div></template>
-          <template #cell-version="{ row }">{{ row.version || '—' }}</template>
-          <template #cell-used="{ row }">{{ t('tpl.ext.usedBy', { p: row.profiles.length, t: row.templates.length }) }}</template>
-          <template #cell-actions="{ row }">
-            <div class="inline-flex gap-1.5">
-              <button class="btn" @click="openAssign(row)">{{ t('tpl.ext.assign') }}</button>
-              <button class="btn" @click="xdel.x = row">{{ t('common.delete') }}</button>
-            </div>
-          </template>
-        </cm-table>
-      </div>
+      <p class="m-0 mb-1.5 text-[12.5px] text-muted">{{ t('tpl.extPageIntro') }}</p>
+      <p class="m-0 mb-3 text-[12px] text-faint flex items-center gap-1.5"><cm-icon name="info" :size="13" class="shrink-0"/>{{ t('tpl.ext.limits') }}</p>
+      <cm-table :columns="extCols" :rows="extensions" :loading="!loaded" empty-icon="puzzle" :empty="t('tpl.ext.empty')">
+        <template #empty>
+          <cm-empty icon="puzzle" :title="t('tpl.ext.empty')" :body="t('tpl.ext.emptyBody')">
+            <button class="btn btn-primary" :disabled="uploading" @click="fileInput.click()">
+              <span v-if="uploading" class="spin"></span><cm-icon v-else name="upload" :size="14"/> {{ t('tpl.ext.upload') }}
+            </button>
+          </cm-empty>
+        </template>
+        <template #cell-name="{ row }">
+          <div class="inline-flex items-center gap-2 font-medium text-ink">
+            <cm-icon name="puzzle" :size="14" class="text-accent shrink-0"/>{{ row.name }}
+          </div>
+        </template>
+        <template #cell-version="{ row }">
+          <span v-if="row.version" class="badge tabular-nums">{{ row.version }}</span>
+          <span v-else class="text-faint">—</span>
+        </template>
+        <template #cell-used="{ row }"><span class="text-[12.5px] text-muted tabular-nums">{{ t('tpl.ext.usedBy', { p: row.profiles.length, t: row.templates.length }) }}</span></template>
+        <template #cell-actions="{ row }">
+          <span class="row-acts">
+            <button class="btn btn-sm mr-1" @click="openAssign(row)"><cm-icon name="users" :size="12"/> {{ t('tpl.ext.assign') }}</button>
+            <span class="sep"></span>
+            <button class="icon-btn danger" :title="t('common.delete')" :aria-label="t('common.delete')" @click="xdel.x = row"><cm-icon name="trash" :size="15"/></button>
+          </span>
+        </template>
+      </cm-table>
     </template>
 
-    <cm-dialog :open="form.open" :title="form.f.id ? t('tpl.editTitle') : t('tpl.newTitle')" :busy="form.busy" :width="680" @close="form.open = false">
-      <form class="flex flex-col gap-3 max-h-[70vh] overflow-auto pr-1" @submit.prevent="saveForm">
-        <div class="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <cm-field :label="t('profileform.name')"><input class="input" v-model="form.f.name" maxlength="80" autocomplete="off"></cm-field>
-          <cm-field :label="t('profileform.os')"><select class="input" v-model="form.f.os"><option v-for="x in TPL_OSES" :key="x.k" :value="x.k">{{ x.t }}</option></select></cm-field>
-          <cm-field :label="t('profileform.startUrl')"><input class="input" v-model="form.f.startUrl" placeholder="https://" autocomplete="off"></cm-field>
-          <cm-field :label="t('profileform.locale')"><input class="input" v-model="form.f.locale" placeholder="de-DE" autocomplete="off"></cm-field>
-          <cm-field :label="t('profileform.screen')"><input class="input" v-model="form.f.screen" placeholder="1920x1080" autocomplete="off"></cm-field>
-          <cm-field :label="t('profileform.window')"><input class="input" v-model="form.f.window" placeholder="1280x800" autocomplete="off"></cm-field>
-          <cm-field :label="t('profileform.timezone')"><input class="input" v-model="form.f.timezone" placeholder="Europe/Berlin" autocomplete="off"></cm-field>
-          <cm-field :label="t('profileform.webrtc')"><select class="input" v-model="form.f.webrtc"><option v-for="m in WEBRTC" :key="m" :value="m">{{ t('profileform.webrtc.' + m) }}</option></select></cm-field>
-          <cm-field :label="t('profileform.canvas')">
-            <select class="input" v-model="form.f.canvas">
-              <option value="stable">{{ t('profileform.canvas.stable') }}</option><option value="native">{{ t('profileform.canvas.native') }}</option><option value="random">{{ t('profileform.canvas.random') }}</option>
-            </select>
-          </cm-field>
-          <cm-field :label="t('tpl.proxy')">
-            <select class="input" v-model="form.f.proxyId"><option :value="null">{{ t('tpl.noProxy') }}</option><option v-for="p in proxies" :key="p.id" :value="p.id">#{{ p.id }} {{ p.label }}</option></select>
-          </cm-field>
-          <cm-field :label="t('profileform.fonts')" :hint="t('tpl.fontsHint')"><textarea class="input" rows="3" v-model="form.f.fonts"></textarea></cm-field>
-          <cm-field :label="t('tpl.group')">
-            <select class="input" v-model="form.f.groupId"><option :value="null">{{ t('tpl.noGroup') }}</option><option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option></select>
-          </cm-field>
-        </div>
-        <cm-switch v-model="form.f.humanize" :label="t('profileform.humanize')"/>
-        <div class="flex flex-col gap-1 text-xs text-muted">
-          <span>{{ t('tpl.tags') }}</span>
-          <div class="flex flex-wrap gap-1.5">
-            <button v-for="g in tags" :key="g.id" type="button" class="chip cursor-pointer border-0" :class="form.f.tags.includes(g.id) ? '!bg-accent !text-white' : ''" @click="toggle(form.f.tags, g.id)">{{ g.name }}</button>
-            <span v-if="!tags.length" class="text-faint">{{ t('tpl.noTags') }}</span>
+    <cm-dialog :open="form.open" :title="form.f.id ? t('tpl.editTitle') : t('tpl.newTitle')" icon="layers" :busy="form.busy" :width="680" @close="form.open = false">
+      <form class="flex flex-col gap-3.5 max-h-[68vh] overflow-auto -mx-1 px-1 py-0.5" @submit.prevent="saveForm">
+        <div>
+          <h3 class="section-title">{{ t('tpl.sec.settings') }}</h3>
+          <div class="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+            <cm-field :label="t('profileform.name')"><input class="input" v-model="form.f.name" maxlength="80" autocomplete="off"></cm-field>
+            <cm-field :label="t('profileform.os')"><select class="input" v-model="form.f.os"><option v-for="x in TPL_OSES" :key="x.k" :value="x.k">{{ x.t }}</option></select></cm-field>
+            <cm-field :label="t('profileform.startUrl')"><input class="input mono" v-model="form.f.startUrl" placeholder="https://" autocomplete="off"></cm-field>
+            <cm-field :label="t('profileform.locale')"><input class="input mono" v-model="form.f.locale" placeholder="de-DE" autocomplete="off"></cm-field>
+            <cm-field :label="t('profileform.screen')"><input class="input mono" v-model="form.f.screen" placeholder="1920x1080" autocomplete="off"></cm-field>
+            <cm-field :label="t('profileform.window')"><input class="input mono" v-model="form.f.window" placeholder="1280x800" autocomplete="off"></cm-field>
+            <cm-field :label="t('profileform.timezone')"><input class="input mono" v-model="form.f.timezone" placeholder="Europe/Berlin" autocomplete="off"></cm-field>
+            <cm-field :label="t('profileform.webrtc')"><select class="input" v-model="form.f.webrtc"><option v-for="m in WEBRTC" :key="m" :value="m">{{ t('profileform.webrtc.' + m) }}</option></select></cm-field>
+            <cm-field :label="t('profileform.canvas')">
+              <select class="input" v-model="form.f.canvas">
+                <option value="stable">{{ t('profileform.canvas.stable') }}</option><option value="native">{{ t('profileform.canvas.native') }}</option><option value="random">{{ t('profileform.canvas.random') }}</option>
+              </select>
+            </cm-field>
+            <cm-field :label="t('profileform.fonts')" :hint="t('tpl.fontsHint')"><textarea class="input mono" rows="2" v-model="form.f.fonts"></textarea></cm-field>
           </div>
+          <div class="mt-3"><cm-switch v-model="form.f.humanize" :label="t('profileform.humanize')"/></div>
         </div>
-        <div class="flex flex-col gap-1 text-xs text-muted">
-          <span>{{ t('tpl.extensions') }}</span>
-          <div class="flex flex-wrap gap-1.5">
-            <button v-for="x in extensions" :key="x.id" type="button" class="chip cursor-pointer border-0" :class="form.f.extensions.includes(x.id) ? '!bg-accent !text-white' : ''" @click="toggle(form.f.extensions, x.id)">{{ x.name }}</button>
-            <span v-if="!extensions.length" class="text-faint">{{ t('tpl.noExtensions') }}</span>
+        <div>
+          <h3 class="section-title">{{ t('tpl.sec.links') }}</h3>
+          <div class="grid grid-cols-2 gap-3 max-sm:grid-cols-1 mb-3">
+            <cm-field :label="t('tpl.proxy')">
+              <select class="input" v-model="form.f.proxyId"><option :value="null">{{ t('tpl.noProxy') }}</option><option v-for="p in proxies" :key="p.id" :value="p.id">#{{ p.id }} {{ p.label }}</option></select>
+            </cm-field>
+            <cm-field :label="t('tpl.group')">
+              <select class="input" v-model="form.f.groupId"><option :value="null">{{ t('tpl.noGroup') }}</option><option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option></select>
+            </cm-field>
+          </div>
+          <div class="flex flex-col gap-1.5 text-[12px] font-medium text-muted mb-3">
+            <span>{{ t('tpl.tags') }}</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button v-for="g in tags" :key="g.id" type="button" class="chip cursor-pointer transition-colors" :aria-pressed="form.f.tags.includes(g.id)" :class="form.f.tags.includes(g.id) ? '!bg-accent !text-white !border-transparent' : 'hover:border-line2'" @click="toggle(form.f.tags, g.id)">
+                <cm-icon v-if="form.f.tags.includes(g.id)" name="check" :size="11" :stroke="2.2"/>{{ g.name }}
+              </button>
+              <span v-if="!tags.length" class="text-faint font-normal">{{ t('tpl.noTags') }}</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5 text-[12px] font-medium text-muted">
+            <span>{{ t('tpl.extensions') }}</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button v-for="x in extensions" :key="x.id" type="button" class="chip cursor-pointer transition-colors" :aria-pressed="form.f.extensions.includes(x.id)" :class="form.f.extensions.includes(x.id) ? '!bg-accent !text-white !border-transparent' : 'hover:border-line2'" @click="toggle(form.f.extensions, x.id)">
+                <cm-icon :name="form.f.extensions.includes(x.id) ? 'check' : 'puzzle'" :size="11"/>{{ x.name }}
+              </button>
+              <span v-if="!extensions.length" class="text-faint font-normal">{{ t('tpl.noExtensions') }}</span>
+            </div>
           </div>
         </div>
         <button type="submit" class="hidden"></button>
       </form>
       <template #footer>
         <button class="btn" :disabled="form.busy" @click="form.open = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn-start" :disabled="form.busy || !form.f.name.trim()" @click="saveForm"><span v-if="form.busy" class="spin"></span><template v-else>{{ t('common.save') }}</template></button>
+        <button class="btn btn-primary" :disabled="form.busy || !form.f.name.trim()" @click="saveForm"><span v-if="form.busy" class="spin"></span><template v-else>{{ t('common.save') }}</template></button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="!!del.tp" :title="t('tpl.deleteTitle')" :busy="del.busy" @close="del.tp = null">
+    <cm-dialog :open="!!del.tp" :title="t('tpl.deleteTitle')" icon="trash" :busy="del.busy" @close="del.tp = null">
       <p class="m-0 text-[13px] text-muted">{{ t('tpl.deleteBody', { name: del.tp?.name }) }}</p>
       <template #footer>
         <button class="btn" :disabled="del.busy" @click="del.tp = null">{{ t('common.cancel') }}</button>
-        <button class="btn btn-stop" :disabled="del.busy" @click="doDelete">{{ t('common.delete') }}</button>
+        <button class="btn btn-danger" :disabled="del.busy" @click="doDelete">
+          <span v-if="del.busy" class="spin"></span><template v-else>{{ t('common.delete') }}</template>
+        </button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="!!mk.tp" :title="t('tpl.createTitle', { name: mk.tp?.name })" :busy="mk.busy" @close="mk.tp = null">
+    <cm-dialog :open="!!mk.tp" :title="t('tpl.createTitle', { name: mk.tp?.name })" icon="users" :busy="mk.busy" @close="mk.tp = null">
       <div class="grid grid-cols-2 gap-3">
-        <cm-field :label="t('tpl.count')"><input class="input" type="number" min="1" max="100" v-model.number="mk.count"></cm-field>
-        <cm-field v-if="mk.count > 1" :label="t('tpl.start')"><input class="input" type="number" min="0" v-model.number="mk.start"></cm-field>
+        <cm-field :label="t('tpl.count')"><input class="input tabular-nums" type="number" min="1" max="100" v-model.number="mk.count"></cm-field>
+        <cm-field v-if="mk.count > 1" :label="t('tpl.start')"><input class="input tabular-nums" type="number" min="0" v-model.number="mk.start"></cm-field>
       </div>
       <cm-field :label="t('tpl.pattern')" :hint="t('tpl.patternHint')"><input class="input" v-model="mk.pattern" maxlength="80" autocomplete="off"></cm-field>
-      <p v-if="mk.busy" class="m-0 text-[13px] text-muted"><span class="spin"></span> {{ t('tpl.creating') }}</p>
+      <p v-if="mk.busy" class="m-0 inline-flex items-center gap-2 text-[12.5px] text-muted"><span class="spin"></span> {{ t('tpl.creating') }}</p>
       <template #footer>
         <button class="btn" :disabled="mk.busy" @click="mk.tp = null">{{ t('common.cancel') }}</button>
-        <button class="btn btn-start" :disabled="mk.busy || !mk.count || (mk.count > 1 && !mk.pattern.includes('{n}'))" @click="doMake">{{ t('tpl.createDo', { n: mk.count || 0 }) }}</button>
+        <button class="btn btn-primary" :disabled="mk.busy || !mk.count || (mk.count > 1 && !mk.pattern.includes('{n}'))" @click="doMake">{{ t('tpl.createDo', { n: mk.count || 0 }) }}</button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="!!xdel.x" :title="t('tpl.ext.deleteTitle')" :busy="xdel.busy" @close="xdel.x = null">
+    <cm-dialog :open="!!xdel.x" :title="t('tpl.ext.deleteTitle')" icon="trash" :busy="xdel.busy" @close="xdel.x = null">
       <p class="m-0 text-[13px] text-muted">{{ t('tpl.ext.deleteBody', { name: xdel.x?.name, p: xdel.x?.profiles.length, t: xdel.x?.templates.length }) }}</p>
       <template #footer>
         <button class="btn" :disabled="xdel.busy" @click="xdel.x = null">{{ t('common.cancel') }}</button>
-        <button class="btn btn-stop" :disabled="xdel.busy" @click="doDeleteExt">{{ t('common.delete') }}</button>
+        <button class="btn btn-danger" :disabled="xdel.busy" @click="doDeleteExt">
+          <span v-if="xdel.busy" class="spin"></span><template v-else>{{ t('common.delete') }}</template>
+        </button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="!!asg.x" :title="t('tpl.ext.assignTitle', { name: asg.x?.name })" :busy="asg.busy" :width="460" @close="asg.x = null">
+    <cm-dialog :open="!!asg.x" :title="t('tpl.ext.assignTitle', { name: asg.x?.name })" icon="puzzle" :busy="asg.busy" :width="460" @close="asg.x = null">
       <p class="m-0 text-[12.5px] text-muted">{{ t('tpl.ext.assignHint') }}</p>
-      <div class="max-h-[40vh] overflow-auto flex flex-col gap-1">
-        <label v-for="p in profiles" :key="p.id" class="flex items-center gap-2 text-[13px]">
-          <input type="checkbox" :value="p.id" v-model="asg.picked"> {{ p.name }}
-          <span v-if="asg.x && asg.x.profiles.includes(p.id)" class="chip !py-[1px]">✓</span>
+      <div v-if="!profiles.length" class="text-muted text-[13px]">{{ t('tpl.ext.noProfiles') }}</div>
+      <div v-else class="max-h-[40vh] overflow-auto bg-panel border border-line rounded-m">
+        <label v-for="p in profiles" :key="p.id" class="flex items-center gap-2.5 px-3 py-2 text-[13px] border-b border-line last:border-0 cursor-pointer hover:bg-hover">
+          <input type="checkbox" :value="p.id" v-model="asg.picked">
+          <span class="flex-1 truncate">{{ p.name }}</span>
+          <span v-if="asg.x && asg.x.profiles.includes(p.id)" class="badge ok"><cm-icon name="check" :size="11" :stroke="2.2"/></span>
         </label>
-        <span v-if="!profiles.length" class="text-muted text-[13px]">{{ t('tpl.ext.noProfiles') }}</span>
       </div>
       <template #footer>
+        <button class="btn" :disabled="asg.busy" @click="asg.x = null">{{ t('common.cancel') }}</button>
         <button class="btn" :disabled="asg.busy || !asg.picked.length" @click="doAssign('remove')">{{ t('tpl.ext.remove') }}</button>
-        <button class="btn btn-start" :disabled="asg.busy || !asg.picked.length" @click="doAssign('add')">{{ t('tpl.ext.add') }}</button>
+        <button class="btn btn-primary" :disabled="asg.busy || !asg.picked.length" @click="doAssign('add')">{{ t('tpl.ext.add') }}</button>
       </template>
     </cm-dialog>
   </cm-page>`,
@@ -482,24 +546,30 @@ CM.components.CmTplDialogs = {
     return { ext, saveExt, sv, saveTpl, toggle };
   },
   template: `<div>
-    <cm-dialog :open="!!extProfile" :title="t('tpl.prof.extTitle', { name: extProfile?.name })" :busy="ext.busy" :width="440" @close="$emit('close-ext')">
+    <cm-dialog :open="!!extProfile" :title="t('tpl.prof.extTitle', { name: extProfile?.name })" icon="puzzle" :busy="ext.busy" :width="440" @close="$emit('close-ext')">
       <p class="m-0 text-[12.5px] text-muted">{{ t('tpl.prof.extHint') }}</p>
-      <div class="flex flex-col gap-1 max-h-[40vh] overflow-auto">
-        <label v-for="x in ext.list" :key="x.id" class="flex items-center gap-2 text-[13px]">
-          <input type="checkbox" :checked="ext.picked.includes(x.id)" @change="toggle(ext.picked, x.id)"> {{ x.name }} <span class="text-faint text-[11.5px]">{{ x.version }}</span>
+      <div v-if="!ext.list.length" class="text-muted text-[13px]">{{ t('tpl.noExtensions') }}</div>
+      <div v-else class="max-h-[40vh] overflow-auto bg-panel border border-line rounded-m">
+        <label v-for="x in ext.list" :key="x.id" class="flex items-center gap-2.5 px-3 py-2 text-[13px] border-b border-line last:border-0 cursor-pointer hover:bg-hover">
+          <input type="checkbox" :checked="ext.picked.includes(x.id)" @change="toggle(ext.picked, x.id)">
+          <span class="flex-1 truncate">{{ x.name }}</span>
+          <span v-if="x.version" class="badge tabular-nums">{{ x.version }}</span>
         </label>
-        <span v-if="!ext.list.length" class="text-muted text-[13px]">{{ t('tpl.noExtensions') }}</span>
       </div>
       <template #footer>
         <button class="btn" :disabled="ext.busy" @click="$emit('close-ext')">{{ t('common.cancel') }}</button>
-        <button class="btn btn-start" :disabled="ext.busy" @click="saveExt">{{ t('common.save') }}</button>
+        <button class="btn btn-primary" :disabled="ext.busy" @click="saveExt">
+          <span v-if="ext.busy" class="spin"></span><template v-else>{{ t('common.save') }}</template>
+        </button>
       </template>
     </cm-dialog>
-    <cm-dialog :open="!!saveProfile" :title="t('tpl.prof.saveTitle', { name: saveProfile?.name })" :busy="sv.busy" @close="$emit('close-save')">
+    <cm-dialog :open="!!saveProfile" :title="t('tpl.prof.saveTitle', { name: saveProfile?.name })" icon="star" :busy="sv.busy" @close="$emit('close-save')">
       <cm-field :label="t('tpl.col.name')" :hint="t('tpl.prof.saveHint')"><input class="input" v-model="sv.name" maxlength="80" autocomplete="off" @keydown.enter="saveTpl"></cm-field>
       <template #footer>
         <button class="btn" :disabled="sv.busy" @click="$emit('close-save')">{{ t('common.cancel') }}</button>
-        <button class="btn btn-start" :disabled="sv.busy || !sv.name.trim()" @click="saveTpl">{{ t('tpl.prof.saveDo') }}</button>
+        <button class="btn btn-primary" :disabled="sv.busy || !sv.name.trim()" @click="saveTpl">
+          <span v-if="sv.busy" class="spin"></span><template v-else>{{ t('tpl.prof.saveDo') }}</template>
+        </button>
       </template>
     </cm-dialog>
   </div>`,

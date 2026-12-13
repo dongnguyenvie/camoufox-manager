@@ -274,16 +274,16 @@ CM.pages.settings = {
           <div class="kv-row"><span>{{ t('settings.browserVersion') }}</span><code>{{ s && s.engine.versions && s.engine.versions.browser || t('settings.unknown') }}</code></div>
           <div class="kv-row"><span></span>
             <div class="flex flex-col gap-2">
-              <div><button class="btn" :disabled="log.running || !s" @click="install"><i v-if="log.running" class="spin"></i>{{ log.running ? t('settings.installing') : t('settings.install') }}</button></div>
+              <div><button class="btn" :disabled="log.running || !s" @click="install"><i v-if="log.running" class="spin"></i><cm-icon v-else name="download" :size="14"/>{{ log.running ? t('settings.installing') : t('settings.install') }}</button></div>
               <span class="text-xs text-faint">{{ t('settings.installHint') }}</span>
             </div>
           </div>
         </div>
-        <div v-if="log.ok === true" class="banner" style="margin-top:10px"><cm-icon name="check"/><div><b>{{ t('settings.installDone') }}</b> — {{ t('settings.installDoneBody') }}</div></div>
-        <div v-if="log.ok === false" class="banner" style="margin-top:10px">
-          <cm-icon name="alert"/>
+        <div v-if="log.ok === true" class="banner !bg-ok/10 !text-ok !border-ok/20" style="margin-top:10px"><cm-icon name="check-circle"/><div><b>{{ t('settings.installDone') }}</b> — {{ t('settings.installDoneBody') }}</div></div>
+        <div v-if="log.ok === false" class="banner bad" style="margin-top:10px">
+          <cm-icon name="x-circle"/>
           <div class="flex-1 min-w-0"><b>{{ t('settings.installFailedTitle') }}</b><br><span class="opacity-85 break-all">{{ log.error }}</span></div>
-          <button class="btn btn-start" :disabled="log.running" @click="install">{{ t('settings.retry') }}</button>
+          <button class="btn btn-primary" :disabled="log.running" @click="install"><cm-icon name="refresh" :size="14"/> {{ t('settings.retry') }}</button>
         </div>
         <details v-if="log.ok === false && manual" style="margin-top:10px">
           <summary class="cursor-pointer text-[13px]">{{ t('settings.manual') }}</summary>
@@ -292,17 +292,17 @@ CM.pages.settings = {
           <div v-for="st in manual.steps" :key="st.k" class="flex flex-col gap-1" style="margin-bottom:8px">
             <span class="text-xs text-faint">{{ st.label }}</span>
             <div class="flex items-start gap-2">
-              <code class="break-all flex-1 min-w-0 p-2 rounded-lg border border-line bg-panel2 text-[12px]" style="user-select:all">{{ st.cmd }}</code>
+              <code class="break-all flex-1 min-w-0 p-2 rounded-s border border-line bg-panel2 text-[12px]" style="user-select:all">{{ st.cmd }}</code>
               <button class="btn" @click="copyText(st.cmd, st.k)"><cm-icon :name="copied === st.k ? 'check' : 'copy'" :size="14"/> {{ t('settings.copy') }}</button>
             </div>
           </div>
         </details>
         <div v-if="log.open" class="flex flex-col gap-1" style="margin-top:10px">
           <div class="flex items-center gap-2">
-            <span class="text-xs text-faint flex-1">{{ t('settings.installLog') }}</span>
-            <button v-if="log.lines.length" class="btn" @click="copyText(log.lines.join('\\n'), 'log')"><cm-icon :name="copied === 'log' ? 'check' : 'copy'" :size="14"/> {{ t('settings.copyLog') }}</button>
+            <span class="flex-1 inline-flex items-center gap-1.5 text-xs text-muted"><cm-icon name="log" :size="14"/>{{ t('settings.installLog') }}</span>
+            <button v-if="log.lines.length" class="btn btn-sm" @click="copyText(log.lines.join('\\n'), 'log')"><cm-icon :name="copied === 'log' ? 'check' : 'copy'" :size="14"/> {{ t('settings.copyLog') }}</button>
           </div>
-          <pre ref="logEl" class="m-0 p-3 rounded-lg border border-line bg-panel2 font-mono text-[12px] overflow-auto max-h-[260px]" style="white-space:pre-wrap;word-break:break-all">{{ log.lines.join('\\n') }}</pre>
+          <pre ref="logEl" class="m-0 p-3 rounded-s border border-line bg-panel2 font-mono text-[12px] overflow-auto max-h-[260px]" style="white-space:pre-wrap;word-break:break-all">{{ log.lines.join('\\n') }}</pre>
         </div>
       </section>
 
@@ -320,7 +320,7 @@ CM.pages.settings = {
           <div class="kv-row"><span>{{ t('settings.keyName') }}</span>
             <form class="flex gap-2 flex-wrap" @submit.prevent="newKey.name.trim() && createKey()">
               <input class="input flex-1 min-w-0" v-model="newKey.name" maxlength="60" autocomplete="off" :placeholder="t('settings.keyNamePh')">
-              <button class="btn btn-start" type="submit" :disabled="newKey.busy || !newKey.name.trim()">{{ t('settings.keyCreate') }}</button>
+              <button class="btn btn-primary" type="submit" :disabled="newKey.busy || !newKey.name.trim()"><cm-icon name="key" :size="14"/> {{ t('settings.keyCreate') }}</button>
             </form>
           </div>
         </div>
@@ -329,10 +329,10 @@ CM.pages.settings = {
             <thead><tr><th>{{ t('settings.colName') }}</th><th>{{ t('settings.colCreated') }}</th><th>{{ t('settings.colLastUsed') }}</th><th></th></tr></thead>
             <tbody>
               <tr v-for="k in keys" :key="k.id" :class="k.revokedAt ? 'opacity-50' : ''">
-                <td>{{ k.name }} <span v-if="k.revokedAt" class="chip">{{ t('settings.revoked') }}</span><br><code class="text-xs text-faint">cmk_{{ k.id }}_…</code></td>
+                <td>{{ k.name }} <span v-if="k.revokedAt" class="badge bad">{{ t('settings.revoked') }}</span><br><code class="inline-flex items-center gap-1 text-xs text-faint"><cm-icon name="key" :size="12"/>cmk_{{ k.id }}_…</code></td>
                 <td>{{ when(k.createdAt) }}</td>
                 <td>{{ when(k.lastUsedAt) || t('settings.never') }}</td>
-                <td><button v-if="!k.revokedAt" class="btn" @click="revoke.key = k; revoke.open = true">{{ t('settings.revoke') }}</button></td>
+                <td class="text-right"><button v-if="!k.revokedAt" class="btn btn-sm" @click="revoke.key = k; revoke.open = true">{{ t('settings.revoke') }}</button></td>
               </tr>
             </tbody>
           </table>
@@ -343,7 +343,7 @@ CM.pages.settings = {
         <h2 class="section-title">{{ t('settings.storage') }}</h2>
         <div class="kv">
           <div class="kv-row"><span>{{ t('settings.dataDir') }}</span>
-            <div class="flex items-center gap-2 flex-wrap"><code class="break-all flex-1 min-w-0">{{ s ? s.dataDir : '…' }}</code><button class="btn" :disabled="!s" @click="reveal">{{ t('settings.reveal') }}</button></div>
+            <div class="flex items-center gap-2 flex-wrap"><code class="break-all flex-1 min-w-0">{{ s ? s.dataDir : '…' }}</code><button class="btn" :disabled="!s" @click="reveal"><cm-icon name="folder" :size="14"/> {{ t('settings.reveal') }}</button></div>
           </div>
           <div class="kv-row"><span>{{ t('settings.db') }}</span><code class="break-all">{{ s ? (s.dbPath || '—') : '…' }}</code></div>
           <div class="kv-row"><span>{{ t('settings.uiPort') }}</span><code>{{ s && s.uiPort ? '127.0.0.1:' + s.uiPort : '—' }}</code></div>
@@ -355,7 +355,7 @@ CM.pages.settings = {
       <cm-doctor></cm-doctor>
     </div>
 
-    <cm-dialog :open="revoke.open" :title="t('settings.revokeTitle')" :busy="revoke.busy" @close="revoke.open = false">
+    <cm-dialog :open="revoke.open" :title="t('settings.revokeTitle')" icon="key" :busy="revoke.busy" @close="revoke.open = false">
       <p class="m-0 text-[13px] text-muted">{{ t('settings.revokeBody', { name: revoke.key && revoke.key.name }) }}</p>
       <template #footer>
         <button class="btn" :disabled="revoke.busy" @click="revoke.open = false">{{ t('common.cancel') }}</button>
@@ -363,12 +363,12 @@ CM.pages.settings = {
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="!!newKey.secret" :title="t('settings.keyShownTitle')" :width="520" @close="newKey.secret = null">
+    <cm-dialog :open="!!newKey.secret" :title="t('settings.keyShownTitle')" icon="key" :width="520" @close="newKey.secret = null">
       <p class="m-0 text-[13px] text-muted">{{ t('settings.keyShownBody') }}</p>
-      <code class="break-all p-3 rounded-lg border border-line bg-panel2 text-[12.5px]" style="user-select:all">{{ newKey.secret }}</code>
+      <code class="break-all p-3 rounded-s border border-line bg-panel2 text-[12.5px]" style="user-select:all">{{ newKey.secret }}</code>
       <template #footer>
         <button class="btn" @click="copyKey"><cm-icon :name="newKey.copied ? 'check' : 'copy'" :size="14"/> {{ t('settings.copy') }}</button>
-        <button class="btn btn-start" @click="newKey.secret = null">{{ t('common.close') }}</button>
+        <button class="btn btn-primary" @click="newKey.secret = null">{{ t('common.close') }}</button>
       </template>
     </cm-dialog>
   </cm-page>`,

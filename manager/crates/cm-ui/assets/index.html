@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- apply the saved appearance before the first paint (components/sidebar.js owns the switch) -->
+<script>(function(){try{var m=localStorage.getItem('cm.theme');if(m==='light'||m==='dark')document.documentElement.dataset.theme=m}catch(e){}})()</script>
 <title>Camoufox Manager</title>
 <!-- Everything is served by the binary (include_str!), nothing is loaded from the network. -->
 <link rel="stylesheet" href="/app.css">

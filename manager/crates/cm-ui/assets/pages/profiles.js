@@ -26,7 +26,10 @@ I18N.add({
     'profiles.engineInstalling': 'Installing {name}…',
     'profiles.engineViewLog': 'View log',
     'profiles.engineDetails': 'Details',
+    'profiles.emptyTitle': 'No profiles yet',
+    'profiles.emptyBody': 'Create a profile with its own browser fingerprint and optional proxy.',
     'profiles.noMatch': 'No profile matches',
+    'profiles.noMatchBody': 'Try another search or filter.',
     'profiles.selectRow': 'Select the whole row',
     'profiles.stopFirst': 'Stop the profile before changing its proxy',
     'profiles.chooseProxy': 'Choose a proxy for this profile',
@@ -131,7 +134,10 @@ I18N.add({
     'profiles.engineInstalling': 'Đang cài {name}…',
     'profiles.engineViewLog': 'Xem nhật ký',
     'profiles.engineDetails': 'Chi tiết',
+    'profiles.emptyTitle': 'Chưa có profile nào',
+    'profiles.emptyBody': 'Tạo profile với fingerprint riêng và proxy tuỳ chọn.',
     'profiles.noMatch': 'Không có profile nào khớp',
+    'profiles.noMatchBody': 'Thử từ khoá hoặc bộ lọc khác.',
     'profiles.selectRow': 'Chọn cả hàng',
     'profiles.stopFirst': 'Stop trước khi đổi proxy',
     'profiles.chooseProxy': 'Chọn proxy cho profile',
@@ -249,7 +255,7 @@ const ALL = [
   { h: 'profiles.col.type', w: 84, k: 'type', v: p => t(p.assigned ? 'profiles.own' : 'profiles.no') },
   { h: 'profiles.col.exitIp', w: 140, cls: 'mono', v: p => p.assigned ? (p.assigned.geo?.ip || '?') : '—' },
   { h: 'profiles.col.localPort', w: 140, cls: 'mono', v: p => p.assigned?.port ? '127.0.0.1:' + p.assigned.port : '—' },
-  { h: '', w: 34, k: 'check', v: () => '' },
+  { h: '', w: 34, k: 'check', cls: '!px-1 !text-center', v: () => '' },
   { g: 'profiles.group.region', h: 'profiles.col.country', w: 140, k: 'geo', v: p => p.assigned?.geo ? p.assigned.geo.country : '—' },
   { h: 'profiles.col.timezone', w: 150, cls: 'mono', v: tzOf },
   { h: 'profiles.col.language', w: 80, v: p => p.settings?.locale || langOf(p.fp?.language) },
@@ -267,7 +273,7 @@ const ALL = [
   { h: 'Fonts', raw: true, w: 60, cls: 'num', v: p => p.fp?.fonts ?? '—' },
   { h: 'User-Agent', raw: true, w: 260, cls: 'mono', v: p => p.fp?.userAgent || '—' },
   { g: 'profiles.group.data', h: 'profiles.col.path', w: 300, cls: 'mono', v: p => p.path.dir },
-  { h: '', w: 34, k: 'reveal', v: () => '' },
+  { h: '', w: 34, k: 'reveal', cls: '!px-1 !text-center', v: () => '' },
   { h: 'profiles.col.size', w: 92, cls: 'num', s: p => p.path.sizeBytes, v: p => p.path.exists ? fmt.size(p.path.sizeBytes) : t('profiles.notYet') },
   { w: 66, ...storageCol('session') },
   { w: 56, ...storageCol('local') },
@@ -332,6 +338,8 @@ CM.pages.profiles = {
         return !needle || ALL.some(c => raw(c, p).toLowerCase().includes(needle));
       });
     });
+    const hasFilters = computed(() => !!(q.value || filter.value !== 'all' || orgx.filtering.value));
+    const clearAllFilters = () => { q.value = ''; filter.value = 'all'; orgx.clearFilters(); };
 
     /* ---------- cell selection & copy, spreadsheet style ---------- */
     const rowOf = id => view.value.findIndex(p => p.id === id);
@@ -512,60 +520,71 @@ CM.pages.profiles = {
 
     return {
       xfer, tplx, ...px, ALL, GROUPS, FILTERS, OSES, o, pn, hint, hintDetail, goInstall, goLog, dlg, del, edit, editing, cookies, cookiesFor, nameInput, openCreate, create, remove, trash, openDel, leftText, restore, purge, emptyTrash, saveDays, head, busy, q, filter, refreshing, sheet,
-      runCount, view, raw, orgx, manage, load, cellState, selectRow, down, over, dbl, onKey, copyAll, refresh, act, reveal, fmt,
+      runCount, view, hasFilters, clearAllFilters, raw, orgx, manage, load, cellState, selectRow, down, over, dbl, onKey, copyAll, refresh, act, reveal, fmt,
     };
   },
   template: `<cm-page :title="t('nav.profiles')" :count="o ? o.profiles.length : null">
     <template #tools>
       <div class="search"><cm-icon name="search" :size="14"/><input v-model="q" :placeholder="t('profiles.search')" autocomplete="off"></div>
-      <div class="inline-flex bg-panel2 rounded-[10px] p-[3px]">
-        <button v-for="f in FILTERS" :key="f" @click="filter = f"
-                class="border-0 px-3 py-[5px] rounded-lg cursor-pointer text-[12.5px] whitespace-nowrap"
-                :class="filter === f ? 'bg-panel text-ink font-semibold shadow-sm' : 'bg-transparent text-muted'">{{ t('profiles.filter.' + f) }}</button>
+      <div class="seg" role="group" :aria-label="t('nav.profiles')">
+        <button v-for="f in FILTERS" :key="f" type="button" :class="{ on: filter === f }" :aria-pressed="filter === f" @click="filter = f">{{ t('profiles.filter.' + f) }}</button>
       </div>
     </template>
     <template #actions>
       <span class="chip max-2xl:hidden"><span class="dot" :class="o ? (o.providerAvailable ? 'bg-ok' : 'bg-bad') : ''"></span>{{ o ? t(o.providerAvailable ? 'engine.ready' : 'engine.notReady', { name: pn }) : pn }}</span>
-      <span class="chip max-2xl:hidden"><span class="dot" :class="o ? (o.proxyCount ? 'bg-ok' : 'bg-bad') : ''"></span>{{ t('profiles.proxyCount', { n: o ? o.proxyCount : 0 }) }}</span>
-      <span class="chip"><span class="dot" :class="runCount ? 'bg-ok animate-pulse-ring' : ''"></span>{{ t('profiles.running', { n: runCount }) }}</span>
-      <button class="btn" @click="copyAll" :title="t('profiles.copyTableTitle')"><cm-icon name="copy" :size="14"/> {{ t('profiles.copyTable') }}</button>
-      <button class="btn" :disabled="refreshing" @click="refresh" :title="t('profiles.refreshTitle')">
-        <span v-if="refreshing" class="spin"></span><cm-icon v-else name="refresh" :size="14"/> {{ t('common.refresh') }}
+      <span class="chip max-2xl:hidden tabular-nums"><span class="dot" :class="o ? (o.proxyCount ? 'bg-ok' : 'bg-bad') : ''"></span>{{ t('profiles.proxyCount', { n: o ? o.proxyCount : 0 }) }}</span>
+      <span class="chip tabular-nums"><span class="dot" :class="runCount ? 'bg-ok animate-pulse-ring' : ''"></span>{{ t('profiles.running', { n: runCount }) }}</span>
+      <button type="button" class="icon-btn" @click="copyAll" :title="t('profiles.copyTableTitle')" :aria-label="t('profiles.copyTable')"><cm-icon name="copy" :size="16"/></button>
+      <button type="button" class="icon-btn" :disabled="refreshing" @click="refresh" :title="t('profiles.refreshTitle')" :aria-label="t('common.refresh')">
+        <span v-if="refreshing" class="spin"></span><cm-icon v-else name="refresh" :size="16"/>
       </button>
-      <button class="btn" @click="trash.open = true" :title="t('profiles.trashTitle')"><cm-icon name="trash" /> {{ trash.items.length ? t('profiles.trashCount', { n: trash.items.length }) : t('profiles.trash') }}</button>
+      <button type="button" class="icon-btn relative" @click="trash.open = true"
+              :title="trash.items.length ? t('profiles.trashCount', { n: trash.items.length }) : t('profiles.trashTitle')"
+              :aria-label="trash.items.length ? t('profiles.trashCount', { n: trash.items.length }) : t('profiles.trash')">
+        <cm-icon name="trash" :size="16"/>
+        <span v-if="trash.items.length" class="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-panel border border-line2 text-ink text-[10px] font-semibold leading-[14px] text-center tabular-nums">{{ trash.items.length > 99 ? '99+' : trash.items.length }}</span>
+      </button>
       <cm-transfer :export-profile="xfer.exp" :clone-profile="xfer.clone" @close-export="xfer.exp = null" @close-clone="xfer.clone = null" @changed="load()"/>
       <cm-sheets @changed="load()"/>
-      <button v-if="o" class="btn btn-start" :disabled="!o.providerAvailable" :title="o.providerAvailable ? t('profiles.newTitle') : hint" @click="openCreate">
+      <button v-if="o" type="button" class="btn btn-primary" :disabled="!o.providerAvailable" :title="o.providerAvailable ? t('profiles.newTitle') : hint" @click="openCreate">
         <cm-icon name="plus" :size="14"/> {{ t('profiles.new') }}
       </button>
     </template>
 
     <!-- Engine not installed (Camoufox is optional) -->
     <div v-if="o && !o.providerAvailable && o.providerHint" class="banner">
-      <cm-icon name="alert"/><div class="flex-1 min-w-0">
+      <cm-icon name="alert" class="shrink-0 mt-0.5"/><div class="flex-1 min-w-0">
         <b>{{ t('profiles.engineNotReadyTitle', { name: pn }) }}</b> — {{ t('profiles.engineNotReadyBody') }}<br><span class="opacity-85">{{ hint }}</span>
         <details v-if="hintDetail" class="mt-1"><summary class="cursor-pointer text-xs">{{ t('profiles.engineDetails') }}</summary><code class="text-xs break-all">{{ hintDetail }}</code></details>
       </div>
-      <button v-if="o.providerInstalling" class="btn" @click="goLog"><i class="spin"></i>{{ t('profiles.engineInstalling', { name: pn }) }} · {{ t('profiles.engineViewLog') }}</button>
-      <button v-else class="btn btn-start" @click="goInstall">{{ t('profiles.engineInstall', { name: pn }) }}</button>
+      <button v-if="o.providerInstalling" type="button" class="btn" @click="goLog"><span class="spin"></span>{{ t('profiles.engineInstalling', { name: pn }) }} · {{ t('profiles.engineViewLog') }}</button>
+      <button v-else type="button" class="btn btn-primary" @click="goInstall">{{ t('profiles.engineInstall', { name: pn }) }}</button>
     </div>
-    <div v-if="o && o.apiError" class="banner">
-      <cm-icon name="alert"/><div><b>{{ t('profiles.engineError') }}</b><br><span class="opacity-85">{{ o.apiError }}</span></div>
+    <div v-if="o && o.apiError" class="banner bad">
+      <cm-icon name="alert" class="shrink-0 mt-0.5"/><div><b>{{ t('profiles.engineError') }}</b><br><span class="opacity-85">{{ o.apiError }}</span></div>
     </div>
 
     <cm-org-bar :orgx="orgx" @manage="manage = true"/>
     <cm-org-bulk v-if="orgx.checkedIds.value.length" :orgx="orgx" :profiles="o ? o.profiles : []" :proxies="proxies" :provider-available="!!o?.providerAvailable" @done="load()"/>
     <cm-org-manage :open="manage" :orgx="orgx" @close="manage = false" @changed="load()"/>
 
-    <div class="hidden min-[1100px]:block text-[11.5px] text-faint mb-2">
+    <div v-if="view.length" class="hidden min-[1100px]:block text-[11.5px] text-faint mb-2">
       <span v-html="t('profiles.hint', { shift: '<kbd>⇧</kbd>', cmdc: '<kbd>⌘C</kbd>' })"></span>
     </div>
 
     <!-- ===== spreadsheet ===== -->
-    <div ref="sheet" tabindex="0" @keydown="onKey" class="min-h-0 overflow-auto bg-panel border border-line rounded-xl shadow-card outline-none">
-      <table class="grid-tbl">
+    <div ref="sheet" tabindex="0" @keydown="onKey" class="card min-h-0 overflow-auto">
+      <cm-empty v-if="o && !o.profiles.length" icon="users" :title="t('profiles.emptyTitle')" :body="t('profiles.emptyBody')">
+        <button type="button" class="btn btn-primary" :disabled="!o.providerAvailable" :title="o.providerAvailable ? t('profiles.newTitle') : hint" @click="openCreate">
+          <cm-icon name="plus" :size="14"/> {{ t('profiles.new') }}
+        </button>
+      </cm-empty>
+      <cm-empty v-else-if="o && !view.length" icon="search" :title="t('profiles.noMatch')" :body="t('profiles.noMatchBody')">
+        <button v-if="hasFilters" type="button" class="btn" @click="clearAllFilters">{{ t('org.filter.clear') }}</button>
+      </cm-empty>
+      <table v-else class="grid-tbl">
         <colgroup>
-          <col style="width:44px"><col v-for="c in ALL" :style="{ width: c.w + 'px' }"><col style="width:232px">
+          <col style="width:44px"><col v-for="c in ALL" :style="{ width: c.w + 'px' }"><col style="width:280px">
         </colgroup>
         <thead>
           <tr class="g">
@@ -575,14 +594,21 @@ CM.pages.profiles = {
           </tr>
           <tr class="h">
             <th class="s0 !px-1 !text-left"><input type="checkbox" class="align-middle m-0 mr-1" :checked="orgx.allChecked.value" :indeterminate.prop="orgx.someChecked.value && !orgx.allChecked.value" @change="orgx.toggleAll()" :title="t('org.selectAll')">#</th>
-            <th v-for="(c, i) in ALL" :class="[i === 0 ? 's1' : c.g ? 'gs' : '', c.h && c.k !== 'check' && c.k !== 'reveal' ? 'cursor-pointer select-none' : '']" :title="c.h && c.k !== 'check' && c.k !== 'reveal' ? head(c) + ' · ' + t('org.sort') : head(c)" @click="orgx.setSort(c)">{{ head(c) }}{{ orgx.sortMark(c) }}</th>
+            <th v-for="(c, i) in ALL" :class="[i === 0 ? 's1' : c.g ? 'gs' : '', c.h && c.k !== 'check' && c.k !== 'reveal' ? 'cursor-pointer select-none' : '']" :title="c.h && c.k !== 'check' && c.k !== 'reveal' ? head(c) + ' · ' + t('org.sort') : head(c)" @click="orgx.setSort(c)">
+              <span class="inline-flex items-center gap-1">{{ head(c) }}<cm-icon v-if="c.h && orgx.sort.key === c.h" :name="orgx.sort.dir === 1 ? 'chevron-up' : 'chevron-down'" :size="12" class="text-accent"/></span>
+            </th>
             <th class="sr"></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="!o"><td :colspan="ALL.length + 2" class="!p-12 text-center text-muted"><div class="skel w-[30%]"></div></td></tr>
-          <tr v-else-if="!view.length"><td :colspan="ALL.length + 2" class="!p-12 text-center text-muted">{{ t('profiles.noMatch') }}</td></tr>
-          <tr v-for="(p, r) in view" :key="p.id" :class="{ live: p.running }">
+          <template v-if="!o">
+            <tr v-for="n in 3" :key="'sk' + n">
+              <td class="s0 rn"><div class="skel w-5"></div></td>
+              <td v-for="(c, i) in ALL" :key="i" :class="[i === 0 ? 's1' : c.g ? 'gs' : '']"><div class="skel" :style="{ width: (35 + ((n * 19 + i * 13) % 45)) + '%' }"></div></td>
+              <td class="sr"><div class="skel w-24"></div></td>
+            </tr>
+          </template>
+          <tr v-else v-for="(p, r) in view" :key="p.id" :class="{ live: p.running }">
             <td class="s0 rn !px-1 !text-left" :title="t('profiles.selectRow')" @mousedown.prevent="selectRow(r)">
               <input type="checkbox" class="align-middle m-0 mr-1" :checked="!!orgx.checked[p.id]" :title="t('org.selectRow')" @mousedown.stop @click.stop="orgx.toggle(p.id, $event)">{{ r + 1 }}
             </td>
@@ -592,14 +618,21 @@ CM.pages.profiles = {
                 :title="raw(c, p)"
                 @mousedown="down($event, r, i)" @mouseover="over(r, i)" @dblclick="dbl($event)">
 
-              <span v-if="c.k === 'name'" class="font-bold">{{ p.name }}</span>
+              <span v-if="c.k === 'name'" class="font-semibold">{{ p.name }}</span>
 
- <cm-org-tags v-else-if="c.k === 'tags'" :id="p.id"/>
+              <cm-org-tags v-else-if="c.k === 'tags'" :id="p.id"/>
 
               <span v-else-if="c.k === 'group'" :class="orgx.groupOf(p.id) ? '' : 'text-faint'">{{ raw(c, p) }}</span>
 
-              <span v-else-if="c.k === 'status'" class="inline-flex items-center gap-1.5" :class="p.running ? '' : p.crashed ? 'text-bad' : 'text-faint'" :title="p.crashed && !p.running ? p.crashed.detail : ''">
-                <span class="dot" :class="p.running ? 'bg-ok animate-pulse-ring' : p.crashed ? 'bg-bad' : ''"></span>{{ raw(c, p) }}
+              <span v-else-if="c.k === 'status'" class="inline-flex items-center gap-1.5" :title="p.crashed && !p.running ? p.crashed.detail : ''">
+                <template v-if="p.crashed && !p.running">
+                  <span class="badge bad"><span class="dot bg-bad !size-1.5"></span>{{ t('profiles.status.crashed') }}</span>
+                  <span v-if="p.lease" class="text-muted text-[11.5px]">{{ t('profiles.lease', { holder: p.lease.holder }) }}</span>
+                </template>
+                <template v-else>
+                  <span class="dot" :class="p.running ? 'bg-ok animate-pulse-ring' : ''"></span>
+                  <span :class="p.running ? 'text-ink' : 'text-muted'">{{ raw(c, p) }}</span>
+                </template>
               </span>
 
               <select v-else-if="c.k === 'proxy'" :value="p.assigned ? p.assigned.id : ''" :disabled="!!p.running || !!busy[p.id]"
@@ -609,46 +642,46 @@ CM.pages.profiles = {
               </select>
 
               <span v-else-if="c.k === 'type'">
-                <span v-if="p.assigned" class="text-ok font-semibold" :title="t('profiles.failClosed')">{{ t('profiles.own') }}</span>
-                <span v-else class="text-warn">{{ t('profiles.no') }}</span>
+                <span v-if="p.assigned" class="badge ok" :title="t('profiles.failClosed')">{{ t('profiles.own') }}</span>
+                <span v-else class="badge warn">{{ t('profiles.no') }}</span>
               </span>
 
-              <button v-else-if="c.k === 'check'" class="icon-btn" :class="{ invisible: !p.assigned }" @click="check(p.assigned.id)" :title="t('profiles.checkProxy')">
-                <span v-if="checking === p.assigned?.id" class="spin"></span><template v-else>⟳</template>
+              <button v-else-if="c.k === 'check'" type="button" class="icon-btn !size-6" :class="{ invisible: !p.assigned }" :disabled="checking === p.assigned?.id" @click="check(p.assigned.id)" :title="t('profiles.checkProxy')" :aria-label="t('profiles.checkProxy')">
+                <span v-if="checking === p.assigned?.id" class="spin"></span><cm-icon v-else name="refresh" :size="14"/>
               </button>
 
               <template v-else-if="c.k === 'geo'">
                 <template v-if="p.assigned?.geo">{{ fmt.flag(p.assigned.geo.countryCode) }} {{ p.assigned.geo.country }}</template>
-                <template v-else>—</template>
+                <span v-else class="text-faint">—</span>
               </template>
 
-              <button v-else-if="c.k === 'reveal'" class="icon-btn" :disabled="!p.path.exists" @click="reveal(p)" :title="t('profiles.reveal')"><cm-icon name="folder" :size="15" /></button>
+              <button v-else-if="c.k === 'reveal'" type="button" class="icon-btn !size-6" :disabled="!p.path.exists" @click="reveal(p)" :title="t('profiles.reveal')" :aria-label="t('profiles.reveal')"><cm-icon name="folder" :size="14"/></button>
 
-              <template v-else-if="c.k === 'yn'">
-                <span v-if="c.get(p) === undefined" class="text-faint">—</span>
-                <span v-else-if="c.get(p)" class="text-ok font-bold">✓</span>
-                <span v-else class="text-faint">✗</span>
-              </template>
+              <span v-else-if="c.k === 'yn'" class="inline-flex items-center">
+                <span v-if="c.get(p) === undefined || c.get(p) === null" class="text-faint">—</span>
+                <cm-icon v-else-if="c.get(p)" name="check" :size="14" :stroke="2" class="text-ok"/>
+                <cm-icon v-else name="minus" :size="14" class="text-faint"/>
+              </span>
 
-              <template v-else>{{ raw(c, p) }}</template>
+              <span v-else :class="raw(c, p) === '—' ? 'text-faint' : ''">{{ raw(c, p) }}</span>
             </td>
 
             <td class="sr">
-              <button v-if="p.running" class="btn btn-stop" :disabled="!!busy[p.id]" @click="act('stop', p.id)">
-                <span v-if="busy[p.id]" class="spin"></span><template v-else><cm-icon name="stop" :size="11" /></template> {{ t('profiles.stop') }}
+              <button v-if="p.running" type="button" class="btn btn-stop" :disabled="!!busy[p.id]" @click="act('stop', p.id)">
+                <span v-if="busy[p.id]" class="spin"></span><template v-else><cm-icon name="stop" :size="11"/></template> {{ t('profiles.stop') }}
               </button>
-              <button v-else class="btn btn-start" :disabled="!!busy[p.id] || !o.providerAvailable" :title="o.providerAvailable ? '' : hint" @click="act('start', p.id)">
-                <span v-if="busy[p.id]" class="spin"></span><template v-else><cm-icon name="play" :size="12" /> {{ t('profiles.start') }}</template>
+              <button v-else type="button" class="btn btn-start" :disabled="!!busy[p.id] || !o.providerAvailable" :title="o.providerAvailable ? '' : hint" @click="act('start', p.id)">
+                <span v-if="busy[p.id]" class="spin"></span><template v-else><cm-icon name="play" :size="12"/></template> {{ t('profiles.start') }}
               </button>
               <span class="row-acts ml-1.5">
-                <button class="icon-btn" :disabled="!!busy[p.id]" :title="t('profiles.edit')" @click="edit.id = p.id"><cm-icon name="pencil" :size="15" /></button>
-                <button class="icon-btn" :disabled="!!busy[p.id]" :title="t('transfer.export')" @click="xfer.exp = p"><cm-icon name="download" :size="15" /></button>
-                <button class="icon-btn" :disabled="!!busy[p.id]" :title="t('transfer.clone')" @click="xfer.clone = p"><cm-icon name="duplicate" :size="15" /></button>
-                <button class="icon-btn" :disabled="!!busy[p.id] || !!p.running" :title="p.running ? t('cookies.running') : t('cookies.title', { name: p.name })" @click="cookies.id = p.id"><cm-icon name="cookie" :size="15" /></button>
-                <button class="icon-btn" :disabled="!!busy[p.id]" :title="t('tpl.prof.extBtn')" @click="tplx.ext = p"><cm-icon name="puzzle" :size="15" /></button>
-                <button class="icon-btn" :disabled="!!busy[p.id]" :title="t('tpl.prof.starTitle')" @click="tplx.save = p"><cm-icon name="star" :size="15" /></button>
+                <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id]" :title="t('profiles.edit')" :aria-label="t('profiles.edit')" @click="edit.id = p.id"><cm-icon name="pencil" :size="15"/></button>
+                <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id]" :title="t('transfer.export')" :aria-label="t('transfer.export')" @click="xfer.exp = p"><cm-icon name="download" :size="15"/></button>
+                <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id]" :title="t('transfer.clone')" :aria-label="t('transfer.clone')" @click="xfer.clone = p"><cm-icon name="duplicate" :size="15"/></button>
+                <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id] || !!p.running" :title="p.running ? t('cookies.running') : t('cookies.title', { name: p.name })" :aria-label="t('cookies.title', { name: p.name })" @click="cookies.id = p.id"><cm-icon name="cookie" :size="15"/></button>
+                <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id]" :title="t('tpl.prof.extBtn')" :aria-label="t('tpl.prof.extBtn')" @click="tplx.ext = p"><cm-icon name="puzzle" :size="15"/></button>
+                <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id]" :title="t('tpl.prof.starTitle')" :aria-label="t('tpl.prof.starTitle')" @click="tplx.save = p"><cm-icon name="star" :size="15"/></button>
                 <span class="sep"></span>
-                <button class="icon-btn danger" :disabled="!!busy[p.id]" :title="t('profiles.delete')" @click="openDel(p)"><cm-icon name="trash" :size="15" /></button>
+                <button type="button" class="icon-btn !size-6 danger" :disabled="!!busy[p.id]" :title="t('profiles.delete')" :aria-label="t('profiles.delete')" @click="openDel(p)"><cm-icon name="trash" :size="15"/></button>
               </span>
             </td>
           </tr>
@@ -657,7 +690,7 @@ CM.pages.profiles = {
     </div>
 
     <!-- ===== create ===== -->
-    <cm-dialog :open="dlg.open" :title="t('profiles.createTitle', { name: pn })" :busy="dlg.busy" @close="dlg.open = false">
+    <cm-dialog :open="dlg.open" :title="t('profiles.createTitle', { name: pn })" icon="user" :busy="dlg.busy" :width="440" @close="dlg.open = false">
       <form id="create-profile" class="flex flex-col gap-3" @submit.prevent="create">
         <cm-field :label="t('profiles.name')">
           <input ref="nameInput" class="input" v-model="dlg.name" maxlength="80" autocomplete="off" :placeholder="t('profiles.namePlaceholder')">
@@ -679,7 +712,7 @@ CM.pages.profiles = {
       <template #footer>
         <button type="button" class="btn" :disabled="dlg.busy" @click="dlg.open = false">{{ t('common.cancel') }}</button>
         <button type="button" class="btn" :disabled="dlg.busy || !dlg.name.trim() || (dlg.proxyId === 'new' && !dlg.proxyLine.trim())" @click="create(true)">{{ t('profiles.createEdit') }}</button>
-        <button type="submit" form="create-profile" class="btn btn-start" :disabled="dlg.busy || !dlg.name.trim() || (dlg.proxyId === 'new' && !dlg.proxyLine.trim())">
+        <button type="submit" form="create-profile" class="btn btn-primary" :disabled="dlg.busy || !dlg.name.trim() || (dlg.proxyId === 'new' && !dlg.proxyLine.trim())">
           <template v-if="dlg.busy"><span class="spin"></span> {{ t('profiles.creating') }}</template><template v-else>{{ t('common.create') }}</template>
         </button>
       </template>
@@ -691,43 +724,46 @@ CM.pages.profiles = {
     <cm-tpl-dialogs :ext-profile="tplx.ext" :save-profile="tplx.save" @close-ext="tplx.ext = null" @close-save="tplx.save = null"/>
 
     <!-- ===== delete ===== -->
-    <cm-dialog :open="!!del.p" :title="del.p ? t('profiles.deleteTitle', { name: del.p.name }) : ''" :busy="del.busy" @close="del.p = null">
+    <cm-dialog :open="!!del.p" :title="del.p ? t('profiles.deleteTitle', { name: del.p.name }) : ''" icon="trash" :busy="del.busy" @close="del.p = null">
       <p class="m-0 text-[13px] text-muted">{{ trash.days ? t('profiles.deleteBodyTrash', { days: trash.days }) : t('profiles.deleteBody') }}<template v-if="del.p?.running"> {{ t('profiles.deleteRunning') }}</template></p>
       <template #footer>
-        <button class="btn" :disabled="del.busy" @click="del.p = null">{{ t('common.cancel') }}</button>
-        <button class="btn btn-stop" :disabled="del.busy" @click="remove">
+        <button type="button" class="btn" :disabled="del.busy" @click="del.p = null">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn btn-danger" :disabled="del.busy" @click="remove">
           <template v-if="del.busy"><span class="spin"></span> {{ t('profiles.deleting') }}</template><template v-else>{{ t('common.delete') }}</template>
         </button>
       </template>
     </cm-dialog>
 
     <!-- ===== trash (CM-3.1) ===== -->
-    <cm-dialog :open="trash.open" :title="t('profiles.trash')" :busy="trash.busy" :width="520" @close="trash.open = false">
+    <cm-dialog :open="trash.open" :title="t('profiles.trash')" icon="trash" :busy="trash.busy" :width="520" @close="trash.open = false">
       <p class="m-0 text-[13px] text-muted">{{ trash.days ? t('profiles.trashInfo', { days: trash.days }) : t('profiles.trashOff') }}</p>
-      <p v-if="!trash.items.length" class="m-0 py-4 text-center text-[13px] text-muted">{{ t('profiles.trashEmpty') }}</p>
-      <ul v-else class="m-0 p-0 list-none flex flex-col gap-1 max-h-[320px] overflow-auto">
-        <li v-for="it in trash.items" :key="it.id" class="flex items-center gap-2 px-2 py-[6px] rounded-lg bg-panel2">
+      <cm-empty v-if="!trash.items.length" icon="trash" :title="t('profiles.trashEmpty')" class="!py-6"/>
+      <div v-else class="kv max-h-[320px] overflow-auto">
+        <div v-for="it in trash.items" :key="it.id" class="flex items-center gap-2.5 px-3.5 py-2.5 border-b border-line last:border-b-0">
           <div class="flex-1 min-w-0">
-            <div class="text-[13px] font-semibold truncate">{{ it.name }}</div>
-            <div class="text-[11.5px] text-faint">{{ t('profiles.trashDeleted', { ago: fmt.ago(it.deletedAt) }) }} · {{ leftText(it) }}</div>
+            <div class="text-[13px] font-semibold text-ink truncate">{{ it.name }}</div>
+            <div class="text-[11.5px] text-muted">{{ t('profiles.trashDeleted', { ago: fmt.ago(it.deletedAt) }) }} · {{ leftText(it) }}</div>
           </div>
-          <button class="btn" :disabled="trash.busy" @click="restore(it)">{{ t('profiles.restore') }}</button>
-          <button class="btn btn-stop" :disabled="trash.busy" @click="trash.confirm = { p: it }">{{ t('profiles.purge') }}</button>
-        </li>
-      </ul>
-      <label class="flex items-center gap-2 text-[12.5px] text-muted">{{ t('profiles.trashDays') }}
-        <input type="number" min="0" max="365" class="w-[72px]" :value="trash.days" @change="saveDays">
-      </label>
+          <button type="button" class="btn btn-sm" :disabled="trash.busy" @click="restore(it)"><cm-icon name="restore" :size="13"/> {{ t('profiles.restore') }}</button>
+          <button type="button" class="icon-btn danger" :disabled="trash.busy" :title="t('profiles.purge')" :aria-label="t('profiles.purge')" @click="trash.confirm = { p: it }"><cm-icon name="trash" :size="15"/></button>
+        </div>
+      </div>
+      <div class="kv">
+        <label class="flex items-center justify-between gap-3 px-3.5 py-2 text-[13px] text-ink">
+          <span>{{ t('profiles.trashDays') }}</span>
+          <input type="number" min="0" max="365" class="input w-[76px] text-right tabular-nums" :value="trash.days" @change="saveDays">
+        </label>
+      </div>
       <template #footer>
-        <button class="btn btn-stop" :disabled="trash.busy || !trash.items.length" @click="trash.confirm = { all: true }">{{ t('profiles.emptyTrash') }}</button>
-        <button class="btn" @click="trash.open = false">{{ t('common.close') }}</button>
+        <button type="button" class="btn mr-auto" :disabled="trash.busy || !trash.items.length" @click="trash.confirm = { all: true }"><cm-icon name="trash" :size="14"/> {{ t('profiles.emptyTrash') }}</button>
+        <button type="button" class="btn" @click="trash.open = false">{{ t('common.close') }}</button>
       </template>
     </cm-dialog>
-    <cm-dialog :open="!!trash.confirm" :busy="trash.busy" :title="trash.confirm?.all ? t('profiles.emptyTrashTitle') : trash.confirm ? t('profiles.purgeTitle', { name: trash.confirm.p.name }) : ''" @close="trash.confirm = null">
+    <cm-dialog :open="!!trash.confirm" icon="trash" :busy="trash.busy" :title="trash.confirm?.all ? t('profiles.emptyTrashTitle') : trash.confirm ? t('profiles.purgeTitle', { name: trash.confirm.p.name }) : ''" @close="trash.confirm = null">
       <p class="m-0 text-[13px] text-muted">{{ trash.confirm?.all ? t('profiles.emptyTrashBody', { n: trash.items.length }) : t('profiles.purgeBody') }}</p>
       <template #footer>
-        <button class="btn" :disabled="trash.busy" @click="trash.confirm = null">{{ t('common.cancel') }}</button>
-        <button class="btn btn-stop" :disabled="trash.busy" @click="trash.confirm?.all ? emptyTrash() : purge(trash.confirm.p)">
+        <button type="button" class="btn" :disabled="trash.busy" @click="trash.confirm = null">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn btn-danger" :disabled="trash.busy" @click="trash.confirm?.all ? emptyTrash() : purge(trash.confirm.p)">
           <span v-if="trash.busy" class="spin"></span><template v-else>{{ t('common.delete') }}</template>
         </button>
       </template>

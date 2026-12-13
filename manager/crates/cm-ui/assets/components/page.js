@@ -1,34 +1,42 @@
-/* Page frame shared by every sidebar page.
-   <cm-page :title="t('nav.x')" :count="n">
+/* Page frame shared by every sidebar page: a translucent unified toolbar over the content.
+   <cm-page :title="t('nav.x')" :count="n" :subtitle="optional">
      <template #tools>search / filters (left, after the title)</template>
      <template #actions>buttons (right)</template>
      body
    </cm-page>
-   <cm-coming-soon icon="layers" :title="..."/> is the placeholder of pages whose phase has not landed. */
+   <cm-coming-soon icon="layers" :title="..."/> placeholder; <cm-empty icon title body> empty state. */
 
 CM.components.CmPage = {
-  props: { title: String, count: [Number, String] },
-  template: `<section class="flex-1 min-h-0 flex flex-col">
-    <header class="relative z-20 flex flex-wrap items-center gap-3 px-5 min-h-[52px] py-2 border-b border-line bg-panel/90 backdrop-blur-[10px] max-sm:px-4">
-      <h1 class="m-0 text-[15px] font-semibold tracking-tight whitespace-nowrap">{{ title }}</h1>
-      <span v-if="count !== undefined && count !== null" class="text-[13px] text-faint -ml-1">{{ count }}</span>
+  props: { title: String, count: [Number, String], subtitle: String },
+  template: `<section class="flex-1 min-h-0 flex flex-col bg-bg/70">
+    <header class="mat-toolbar relative z-20 flex flex-wrap items-center gap-2.5 px-5 min-h-[52px] py-2 border-b border-line max-sm:px-4">
+      <div class="flex items-baseline gap-2 min-w-0">
+        <h1 class="m-0 text-[15px] font-semibold tracking-[-.01em] whitespace-nowrap">{{ title }}</h1>
+        <span v-if="count !== undefined && count !== null" class="badge tabular-nums">{{ count }}</span>
+        <span v-if="subtitle" class="text-[12px] text-faint truncate">{{ subtitle }}</span>
+      </div>
       <slot name="tools"></slot>
       <div class="flex-1"></div>
       <slot name="actions"></slot>
       <cm-bell/>
     </header>
-    <div class="flex-1 min-h-0 flex flex-col px-5 pt-3.5 pb-4 max-sm:px-4"><slot></slot></div>
+    <div class="flex-1 min-h-0 flex flex-col px-5 pt-4 pb-4 max-sm:px-4"><slot></slot></div>
   </section>`,
+};
+
+CM.components.CmEmpty = {
+  props: { icon: String, title: String, body: String },
+  template: `<div class="empty">
+    <div class="empty-ico"><cm-icon :name="icon || 'folder'" :size="24"/></div>
+    <h3 v-if="title">{{ title }}</h3>
+    <p v-if="body">{{ body }}</p>
+    <div v-if="$slots.default" class="mt-2 flex gap-2"><slot></slot></div>
+  </div>`,
 };
 
 CM.components.CmComingSoon = {
   props: { icon: String, title: String, body: String },
   template: `<div class="flex-1 grid place-items-center">
-    <div class="max-w-[420px] text-center flex flex-col items-center gap-3 p-8 rounded-xl border border-dashed border-line bg-panel">
-      <div class="size-11 rounded-xl grid place-items-center bg-accent2 text-accent"><cm-icon :name="icon || 'clock'" :size="22"/></div>
-      <div class="text-[15px] font-semibold">{{ title || t('common.comingSoon') }}</div>
-      <p class="m-0 text-[13px] text-muted">{{ body || t('common.comingSoonBody') }}</p>
-      <slot></slot>
-    </div>
+    <div class="card max-w-[420px] p-2"><cm-empty :icon="icon || 'clock'" :title="title || t('common.comingSoon')" :body="body || t('common.comingSoonBody')"><slot></slot></cm-empty></div>
   </div>`,
 };

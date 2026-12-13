@@ -23,6 +23,12 @@ I18N.add({
     'proxies.notChecked': 'Not checked',
     'proxies.check': 'Check',
     'proxies.empty': 'No proxies yet.',
+    'proxies.emptyBody': 'Add one manually or import a list. Profiles without a proxy use the machine IP.',
+    'proxies.noMatch': 'No matching proxies',
+    'proxies.noMatchBody': 'Try another search term.',
+    'proxies.checkAll': 'Check all proxies',
+    'proxies.checkAllDone': 'Checked {ok} of {total} proxies',
+    'proxies.checkAllFailed': 'Checked {ok} of {total} proxies ({bad} failed)',
     'proxies.add': 'Add proxy',
     'proxies.edit': 'Edit',
     'proxies.editTitle': 'Edit proxy',
@@ -113,6 +119,12 @@ I18N.add({
     'proxies.notChecked': 'Chưa kiểm tra',
     'proxies.check': 'Kiểm tra',
     'proxies.empty': 'Chưa có proxy nào.',
+    'proxies.emptyBody': 'Thêm thủ công hoặc nhập cả danh sách. Profile không gán proxy sẽ dùng IP máy.',
+    'proxies.noMatch': 'Không tìm thấy proxy phù hợp',
+    'proxies.noMatchBody': 'Thử từ khoá tìm kiếm khác.',
+    'proxies.checkAll': 'Kiểm tra tất cả proxy',
+    'proxies.checkAllDone': 'Đã kiểm tra {ok}/{total} proxy',
+    'proxies.checkAllFailed': 'Đã kiểm tra {ok}/{total} proxy ({bad} lỗi)',
     'proxies.add': 'Thêm proxy',
     'proxies.edit': 'Sửa',
     'proxies.editTitle': 'Sửa proxy',
@@ -247,7 +259,7 @@ function useProxies(ctx) {
 
 CM.pages.proxies = {
   setup() {
-    const loaded = Vue.ref(false), q = Vue.ref(''), profiles = Vue.ref([]);
+    const loaded = Vue.ref(false), q = Vue.ref(''), profiles = Vue.ref([]), checkingAll = Vue.ref(false);
     const px = useProxies({ load: () => load() });
     async function load() {
       try {
@@ -258,21 +270,36 @@ CM.pages.proxies = {
     }
     Vue.onMounted(load);
 
+    async function checkAll() {
+      if (checkingAll.value || !px.proxies.value.length) return;
+      checkingAll.value = true;
+      const ids = px.proxies.value.map(p => p.id);
+      let ok = 0, bad = 0;
+      for (const id of ids) {
+        px.checking.value = id;
+        try { await api(`/api/proxies/${id}/check`, { method: 'POST' }); ok++; }
+        catch (_) { bad++; }
+      }
+      px.checking.value = null;
+      checkingAll.value = false;
+      await load();
+      toast(t(bad ? 'proxies.checkAllFailed' : 'proxies.checkAllDone', { ok, total: ids.length, bad }), bad > 0);
+    }
+
     const columns = Vue.computed(() => [
       { key: 'name', label: t('proxies.col.name') },
-      { key: 'connection', label: t('proxies.col.connection'), cls: 'font-mono text-[12.5px]' },
+      { key: 'connection', label: t('proxies.col.connection') },
       { key: 'credentials', label: t('proxies.col.credentials') },
       { key: 'lastCheck', label: t('proxies.col.lastCheck') },
-      { key: 'usedBy', label: t('proxies.col.profiles') },
+      { key: 'usedBy', label: t('proxies.col.profiles'), cls: 'tabular-nums' },
       { key: 'actions', label: '', cls: 'text-right whitespace-nowrap', hcls: 'text-right' },
     ]);
     const rows = Vue.computed(() => {
       const n = q.value.toLowerCase();
-      return px.proxies.value.filter(p => !n || [p.name, p.label, p.geo?.country, p.geo?.countryCode].some(v => (v || '').toLowerCase().includes(n)));
+      return px.proxies.value.filter(p => !n || [p.name, p.label, p.scheme, p.geo?.country, p.geo?.countryCode, p.geo?.ip].some(v => (v || '').toLowerCase().includes(n)));
     });
     const schemes = ['http', 'https', 'socks4', 'socks4a', 'socks5', 'socks5h'];
     const why = r => t('proxies.why.' + r);
-
     /* ---- add / edit ---- */
     const form = Vue.reactive({ open: false, id: null, busy: false, name: '', scheme: 'http', host: '', port: '', username: '', password: '', hasPassword: false, clearPassword: false, rotateUrl: '', rotateOnStart: false });
     function openForm(p) {
@@ -354,141 +381,210 @@ CM.pages.proxies = {
       seq.busy = false;
     }
 
-    return { ...px, loaded, q, columns, rows, fmt, schemes, why, profiles, closed,
+    return { ...px, loaded, q, checkingAll, checkAll, columns, rows, fmt, schemes, why, profiles, closed,
       form, openForm, saveForm, del, doDelete, imp, doImport, asg, openAssign, toggleAll, doAssign,
       seq, openSeq, pick, nameOf, proxyName, runSeq };
   },
   template: `<cm-page :title="t('nav.proxies')" :count="proxies.length">
     <template #tools>
-      <div class="search"><cm-icon name="search" :size="14"/><input v-model="q" :placeholder="t('proxies.search')" autocomplete="off"></div>
+      <div class="search">
+        <cm-icon name="search" :size="14"/>
+        <input v-model="q" :placeholder="t('proxies.search')" autocomplete="off">
+        <button v-if="q" type="button" class="icon-btn !size-5" :title="t('common.close')" :aria-label="t('common.close')" @click="q = ''"><cm-icon name="x" :size="12"/></button>
+      </div>
     </template>
     <template #actions>
-      <button class="btn" @click="openSeq()" :disabled="!proxies.length || !profiles.length">{{ t('proxies.seq') }}</button>
-      <button class="btn" @click="imp.open = true">{{ t('proxies.import') }}</button>
-      <button class="btn btn-start" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('proxies.add') }}</button>
+      <button class="icon-btn" :disabled="checkingAll || !proxies.length" :title="t('proxies.checkAll')" :aria-label="t('proxies.checkAll')" @click="checkAll">
+        <span v-if="checkingAll" class="spin"></span><cm-icon v-else name="refresh" :size="16"/>
+      </button>
+      <button class="btn" @click="openSeq()" :disabled="!proxies.length || !profiles.length"><cm-icon name="link" :size="14"/> {{ t('proxies.seq') }}</button>
+      <button class="btn" @click="imp.open = true"><cm-icon name="upload" :size="14"/> {{ t('proxies.import') }}</button>
+      <button class="btn btn-primary" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('proxies.add') }}</button>
     </template>
-    <p class="m-0 mb-3 text-[13px] text-muted">{{ t('proxies.intro') }}</p>
-    <div class="min-h-0 flex flex-col bg-panel border border-line rounded-xl shadow-card">
-      <cm-table :columns="columns" :rows="rows" :loading="!loaded" :empty="t('proxies.empty')">
-        <template #cell-name="{ row }"><div class="font-semibold">{{ row.name }}</div><div class="text-[11.5px] text-faint">{{ row.geo?.countryCode || '' }}</div></template>
-        <template #cell-connection="{ row }">{{ row.scheme }}://{{ row.label }}</template>
-        <template #cell-credentials="{ row }">
-          <div>{{ row.username || t('proxies.noUser') }}</div>
-          <div class="text-[11.5px] text-faint">{{ row.hasPassword ? t('proxies.passwordStored') : t('proxies.noPassword') }}</div>
-        </template>
-        <template #cell-lastCheck="{ row }">
-          <template v-if="row.geo"><div class="text-ok">{{ fmt.flag(row.geo.countryCode) }} {{ row.geo.ip }}<span v-if="row.geo.latencyMs" class="text-faint"> · {{ row.geo.latencyMs }} ms</span></div>
-            <div class="text-[11.5px] text-faint">{{ row.geo.city }} · {{ row.geo.timezone }} · {{ fmt.ago(row.geo.checkedAt) }}</div></template>
-          <span v-else class="text-muted">{{ t('proxies.notChecked') }}</span>
-        </template>
-        <template #cell-usedBy="{ row }">{{ row.usedBy ?? 0 }}</template>
-        <template #cell-actions="{ row }">
-          <div class="inline-flex gap-1.5">
-            <button class="btn" :disabled="checking === row.id" @click="check(row.id)">
-              <span v-if="checking === row.id" class="spin"></span><cm-icon v-else name="check" :size="14"/> {{ t('proxies.check') }}
-            </button>
-            <button v-if="row.rotateUrl" class="btn" :disabled="checking === row.id" @click="rotate(row.id)">{{ t('proxies.rotate') }}</button>
-            <button class="btn" @click="openAssign(row)">{{ t('proxies.assign') }}</button>
-            <button class="btn" @click="openForm(row)">{{ t('proxies.edit') }}</button>
-            <button class="btn" @click="del.p = row; del.open = true">{{ t('common.delete') }}</button>
+    <p class="m-0 mb-3 text-[12.5px] text-muted">{{ t('proxies.intro') }}</p>
+    <cm-table :columns="columns" :rows="rows" :loading="!loaded" empty-icon="network" :empty="t('proxies.empty')">
+      <template #empty>
+        <cm-empty v-if="!proxies.length" icon="network" :title="t('proxies.empty')" :body="t('proxies.emptyBody')">
+          <button class="btn" @click="imp.open = true"><cm-icon name="upload" :size="14"/> {{ t('proxies.import') }}</button>
+          <button class="btn btn-primary" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('proxies.add') }}</button>
+        </cm-empty>
+        <cm-empty v-else icon="search" :title="t('proxies.noMatch')" :body="t('proxies.noMatchBody')"/>
+      </template>
+      <template #cell-name="{ row }">
+        <div class="font-medium text-ink whitespace-nowrap">{{ row.name }}</div>
+        <div v-if="row.geo" class="text-[11.5px] text-muted flex items-center gap-1 mt-0.5 whitespace-nowrap">
+          <span>{{ fmt.flag(row.geo.countryCode) }}</span>
+          <span>{{ row.geo.country || row.geo.countryCode }}</span>
+        </div>
+      </template>
+      <template #cell-connection="{ row }">
+        <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span class="badge font-mono">{{ row.scheme }}</span>
+          <span class="font-mono text-[12px] text-ink">{{ row.label }}</span>
+          <span v-if="row.rotateUrl" class="badge accent" :title="t('proxies.rotate')"><cm-icon name="sync" :size="11"/></span>
+        </div>
+      </template>
+      <template #cell-credentials="{ row }">
+        <div class="text-[12.5px] whitespace-nowrap" :class="row.username ? 'text-ink font-mono' : 'text-faint'">{{ row.username || t('proxies.noUser') }}</div>
+        <div class="inline-flex items-center gap-1 text-[11.5px] whitespace-nowrap" :class="row.hasPassword ? 'text-muted' : 'text-faint'">
+          <cm-icon v-if="row.hasPassword" name="lock" :size="11"/>{{ row.hasPassword ? t('proxies.passwordStored') : t('proxies.noPassword') }}
+        </div>
+      </template>
+      <template #cell-lastCheck="{ row }">
+        <template v-if="row.geo">
+          <div class="inline-flex items-center gap-1.5">
+            <span class="dot bg-ok"></span>
+            <span class="font-mono text-[12px] text-ink">{{ row.geo.ip }}</span>
+            <span v-if="row.geo.latencyMs != null" class="badge ok tabular-nums">{{ row.geo.latencyMs }} ms</span>
           </div>
+          <div class="text-[11.5px] text-faint mt-0.5">{{ [row.geo.city, row.geo.timezone, fmt.ago(row.geo.checkedAt)].filter(Boolean).join(' · ') }}</div>
         </template>
-      </cm-table>
-    </div>
+        <span v-else class="inline-flex items-center gap-1.5 text-faint text-[12.5px]"><span class="dot"></span>{{ t('proxies.notChecked') }}</span>
+      </template>
+      <template #cell-usedBy="{ row }">
+        <span class="badge tabular-nums" :class="(row.usedBy ?? 0) > 0 ? 'accent' : ''">{{ row.usedBy ?? 0 }}</span>
+      </template>
+      <template #cell-actions="{ row }">
+        <span class="row-acts">
+          <button class="icon-btn" :disabled="checking === row.id || checkingAll" :title="t('proxies.check')" :aria-label="t('proxies.check')" @click="check(row.id)">
+            <span v-if="checking === row.id" class="spin"></span><cm-icon v-else name="refresh" :size="15"/>
+          </button>
+          <button v-if="row.rotateUrl" class="icon-btn" :disabled="checking === row.id || checkingAll" :title="t('proxies.rotate')" :aria-label="t('proxies.rotate')" @click="rotate(row.id)">
+            <cm-icon name="sync" :size="15"/>
+          </button>
+          <button class="icon-btn" :title="t('proxies.assign')" :aria-label="t('proxies.assign')" @click="openAssign(row)">
+            <cm-icon name="users" :size="15"/>
+          </button>
+          <button class="icon-btn" :title="t('proxies.edit')" :aria-label="t('proxies.edit')" @click="openForm(row)">
+            <cm-icon name="pencil" :size="15"/>
+          </button>
+          <span class="sep"></span>
+          <button class="icon-btn danger" :title="t('common.delete')" :aria-label="t('common.delete')" @click="del.p = row; del.open = true">
+            <cm-icon name="trash" :size="15"/>
+          </button>
+        </span>
+      </template>
+    </cm-table>
 
-    <cm-dialog :open="form.open" :title="form.id ? t('proxies.editTitle') : t('proxies.addTitle')" :busy="form.busy" @close="form.open = false">
-      <cm-field :label="t('proxies.f.name')" :hint="t('proxies.f.nameHint')"><input class="input" v-model="form.name" autocomplete="off"></cm-field>
-      <cm-field :label="t('proxies.f.scheme')" :hint="t('proxies.f.schemeHint')">
-        <select class="input" v-model="form.scheme"><option v-for="s in schemes" :key="s" :value="s">{{ s.toUpperCase() }}</option></select>
-      </cm-field>
-      <div class="grid grid-cols-[1fr_96px] gap-2">
-        <cm-field :label="t('proxies.f.host')" :hint="t('proxies.f.hostHint')"><input class="input" v-model="form.host" autocomplete="off" spellcheck="false"></cm-field>
-        <cm-field :label="t('proxies.f.port')"><input class="input" v-model="form.port" inputmode="numeric" autocomplete="off"></cm-field>
-      </div>
-      <cm-field :label="t('proxies.f.user')"><input class="input" v-model="form.username" autocomplete="off" spellcheck="false"></cm-field>
-      <cm-field :label="t('proxies.f.pass')">
-        <input class="input" type="password" v-model="form.password" autocomplete="new-password" :placeholder="form.hasPassword ? t('proxies.f.passKeep') : ''" :disabled="form.clearPassword">
-      </cm-field>
-      <cm-switch v-if="form.id && form.hasPassword" v-model="form.clearPassword" :label="t('proxies.f.passClear')"/>
-      <cm-field :label="t('proxies.f.rotateUrl')" :hint="t('proxies.f.rotateUrlHint')"><input class="input font-mono text-[12.5px]" v-model="form.rotateUrl" autocomplete="off" spellcheck="false" placeholder="https://"></cm-field>
-      <cm-switch v-if="form.rotateUrl.trim()" v-model="form.rotateOnStart" :label="t('proxies.f.rotateOnStart')"/>
+    <cm-dialog :open="form.open" :title="form.id ? t('proxies.editTitle') : t('proxies.addTitle')" :icon="form.id ? 'pencil' : 'network'" :busy="form.busy" :width="460" @close="form.open = false">
+      <form id="proxy-form" class="flex flex-col gap-3 max-h-[68vh] overflow-auto -mx-1 px-1 py-0.5" @submit.prevent="saveForm">
+        <cm-field :label="t('proxies.f.name')" :hint="t('proxies.f.nameHint')"><input class="input" v-model="form.name" autocomplete="off"></cm-field>
+        <cm-field :label="t('proxies.f.scheme')" :hint="t('proxies.f.schemeHint')">
+          <select class="input" v-model="form.scheme"><option v-for="s in schemes" :key="s" :value="s">{{ s.toUpperCase() }}</option></select>
+        </cm-field>
+        <div class="grid grid-cols-[1fr_96px] gap-2.5">
+          <cm-field :label="t('proxies.f.host')" :hint="t('proxies.f.hostHint')"><input class="input mono" v-model="form.host" autocomplete="off" spellcheck="false"></cm-field>
+          <cm-field :label="t('proxies.f.port')"><input class="input mono" v-model="form.port" inputmode="numeric" autocomplete="off"></cm-field>
+        </div>
+        <cm-field :label="t('proxies.f.user')"><input class="input mono" v-model="form.username" autocomplete="off" spellcheck="false"></cm-field>
+        <cm-field :label="t('proxies.f.pass')">
+          <input class="input" type="password" v-model="form.password" autocomplete="new-password" :placeholder="form.hasPassword ? t('proxies.f.passKeep') : ''" :disabled="form.clearPassword">
+        </cm-field>
+        <cm-switch v-if="form.id && form.hasPassword" v-model="form.clearPassword" :label="t('proxies.f.passClear')"/>
+        <cm-field :label="t('proxies.f.rotateUrl')" :hint="t('proxies.f.rotateUrlHint')"><input class="input mono" v-model="form.rotateUrl" autocomplete="off" spellcheck="false" placeholder="https://"></cm-field>
+        <cm-switch v-if="form.rotateUrl.trim()" v-model="form.rotateOnStart" :label="t('proxies.f.rotateOnStart')"/>
+      </form>
       <template #footer>
-        <button class="btn" :disabled="form.busy" @click="form.open = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn-start" :disabled="form.busy || !form.host || !form.port" @click="saveForm">{{ t('common.save') }}</button>
+        <button type="button" class="btn" :disabled="form.busy" @click="form.open = false">{{ t('common.cancel') }}</button>
+        <button type="submit" form="proxy-form" class="btn btn-primary" :disabled="form.busy || !form.host || !form.port">
+          <span v-if="form.busy" class="spin"></span><template v-else>{{ t('common.save') }}</template>
+        </button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="del.open" :title="t('proxies.deleteTitle')" :busy="del.busy" @close="del.open = false">
+    <cm-dialog :open="del.open" :title="t('proxies.deleteTitle')" icon="trash" :busy="del.busy" @close="del.open = false">
       <p class="m-0 text-[13px] text-muted">{{ t('proxies.deleteBody', { name: del.p?.name }) }}</p>
       <template #footer>
         <button class="btn" :disabled="del.busy" @click="del.open = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn-stop" :disabled="del.busy" @click="doDelete">{{ t('common.delete') }}</button>
+        <button class="btn btn-danger" :disabled="del.busy" @click="doDelete">
+          <span v-if="del.busy" class="spin"></span><template v-else>{{ t('common.delete') }}</template>
+        </button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="imp.open" :title="t('proxies.importTitle')" :busy="imp.busy" :width="560" @close="imp.open = false">
+    <cm-dialog :open="imp.open" :title="t('proxies.importTitle')" icon="upload" :busy="imp.busy" :width="560" @close="imp.open = false">
       <p class="m-0 text-[12.5px] text-muted">{{ t('proxies.importHint') }}</p>
-      <textarea class="input font-mono text-[12.5px] min-h-[150px]" v-model="imp.text" spellcheck="false" autocomplete="off" placeholder="proxy.example:8080&#10;socks5://user:password@proxy.example:1080"></textarea>
-      <div v-if="imp.rejected.length" class="text-[12.5px] text-bad">
-        <div class="font-semibold">{{ t('proxies.importRejected') }}</div>
-        <div v-for="r in imp.rejected" :key="r.line">{{ t('proxies.line', { n: r.line }) }}: {{ t('proxies.err.' + r.code) }}</div>
+      <textarea class="input mono min-h-[150px] w-full" v-model="imp.text" spellcheck="false" autocomplete="off" placeholder="proxy.example:8080&#10;socks5://user:password@proxy.example:1080"></textarea>
+      <div v-if="imp.rejected.length" class="banner bad !mb-0">
+        <cm-icon name="alert" :size="16" class="shrink-0 mt-0.5"/>
+        <div class="flex flex-col gap-0.5 text-[12.5px]">
+          <div class="font-semibold">{{ t('proxies.importRejected') }}</div>
+          <div v-for="r in imp.rejected" :key="r.line">{{ t('proxies.line', { n: r.line }) }}: {{ t('proxies.err.' + r.code) }}</div>
+        </div>
       </div>
       <template #footer>
         <button class="btn" :disabled="imp.busy" @click="imp.open = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn-start" :disabled="imp.busy || !imp.text.trim()" @click="doImport">{{ t('proxies.importDo') }}</button>
+        <button class="btn btn-primary" :disabled="imp.busy || !imp.text.trim()" @click="doImport">
+          <span v-if="imp.busy" class="spin"></span><template v-else>{{ t('proxies.importDo') }}</template>
+        </button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="asg.open" :title="t('proxies.assignTitle', { name: asg.p?.name })" :busy="asg.busy" :width="440" @close="asg.open = false">
+    <cm-dialog :open="asg.open" :title="t('proxies.assignTitle', { name: asg.p?.name })" icon="users" :busy="asg.busy" :width="440" @close="asg.open = false">
       <p class="m-0 text-[12.5px] text-muted">{{ t('proxies.assignHint') }}</p>
       <div v-if="!profiles.length" class="text-muted text-[13px]">{{ t('proxies.noProfiles') }}</div>
       <template v-else>
-        <button class="btn self-start" @click="toggleAll">{{ t('proxies.selectAll') }}</button>
-        <div class="max-h-[260px] overflow-auto border border-line rounded-lg">
-          <label v-for="p in profiles" :key="p.id" class="flex items-center gap-2 px-3 py-1.5 text-[13px] border-b border-line last:border-0" :class="p.running ? 'opacity-50' : 'cursor-pointer'">
+        <button class="btn btn-sm self-start" @click="toggleAll">{{ t('proxies.selectAll') }}</button>
+        <div class="max-h-[260px] overflow-auto bg-panel border border-line rounded-m">
+          <label v-for="p in profiles" :key="p.id" class="flex items-center gap-2.5 px-3 py-2 text-[13px] border-b border-line last:border-0 transition-colors" :class="p.running ? 'opacity-50' : 'cursor-pointer hover:bg-hover'">
             <input type="checkbox" :value="p.id" v-model="asg.sel" :disabled="p.running">
-            <span class="flex-1">{{ p.name }}</span><span v-if="p.running" class="text-faint text-[11.5px]">{{ t('proxies.running') }}</span>
+            <span class="flex-1 truncate">{{ p.name }}</span>
+            <span v-if="p.running" class="badge">{{ t('proxies.running') }}</span>
           </label>
         </div>
       </template>
       <template #footer>
         <button class="btn" :disabled="asg.busy" @click="asg.open = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn-start" :disabled="asg.busy || !asg.sel.length" @click="doAssign">{{ t('proxies.assignDo', { n: asg.sel.length }) }}</button>
+        <button class="btn btn-primary" :disabled="asg.busy || !asg.sel.length" @click="doAssign">
+          <span v-if="asg.busy" class="spin"></span><template v-else>{{ t('proxies.assignDo', { n: asg.sel.length }) }}</template>
+        </button>
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="seq.open" :title="t('proxies.seqTitle')" :busy="seq.busy" :width="720" @close="seq.open = false">
+    <cm-dialog :open="seq.open" :title="t('proxies.seqTitle')" icon="link" :busy="seq.busy" :width="720" @close="seq.open = false">
       <p class="m-0 text-[12.5px] text-muted">{{ t('proxies.seqHint') }}</p>
       <div class="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <div>
-          <div class="text-xs text-muted mb-1">{{ t('proxies.seqProfiles') }} ({{ seq.profiles.length }})</div>
-          <div class="max-h-[220px] overflow-auto border border-line rounded-lg">
-            <button v-for="p in closed" :key="p.id" type="button" @click="pick(seq.profiles, p.id)" class="w-full flex items-center gap-2 px-3 py-1.5 text-[13px] text-left bg-transparent border-0 border-b border-line last:border-0 cursor-pointer hover:bg-panel2" :class="seq.profiles.includes(p.id) ? 'font-semibold' : ''">
-              <span class="inline-block min-w-[22px] text-center rounded-full text-[11px]" :class="seq.profiles.includes(p.id) ? 'bg-accent text-white' : 'text-faint'">{{ seq.profiles.includes(p.id) ? seq.profiles.indexOf(p.id) + 1 : '·' }}</span>
-              {{ p.name }}
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <span class="text-[12px] font-semibold text-muted">{{ t('proxies.seqProfiles') }} <span class="tabular-nums text-faint">({{ seq.profiles.length }})</span></span>
+            <button v-if="seq.profiles.length" type="button" class="btn btn-plain btn-sm !h-5 !px-1.5 text-muted" @click="seq.profiles = []; seq.result = null">{{ t('proxies.seqClear') }}</button>
+          </div>
+          <div class="max-h-[220px] overflow-auto bg-panel border border-line rounded-m">
+            <button v-for="p in closed" :key="p.id" type="button" @click="pick(seq.profiles, p.id)" class="w-full flex items-center gap-2.5 px-3 py-1.5 text-[13px] text-left bg-transparent border-0 border-b border-line last:border-0 cursor-pointer hover:bg-hover" :class="seq.profiles.includes(p.id) ? 'font-medium text-ink' : 'text-ink'">
+              <span class="inline-grid place-items-center size-5 rounded-full text-[11px] tabular-nums shrink-0" :class="seq.profiles.includes(p.id) ? 'bg-accent text-white font-semibold' : 'border border-line2 text-faint'">{{ seq.profiles.includes(p.id) ? seq.profiles.indexOf(p.id) + 1 : '' }}</span>
+              <span class="truncate">{{ p.name }}</span>
             </button>
           </div>
         </div>
         <div>
-          <div class="text-xs text-muted mb-1">{{ t('proxies.seqProxies') }} ({{ seq.proxies.length || proxies.length }})</div>
-          <div class="max-h-[220px] overflow-auto border border-line rounded-lg">
-            <button v-for="p in proxies" :key="p.id" type="button" @click="pick(seq.proxies, p.id)" class="w-full flex items-center gap-2 px-3 py-1.5 text-[13px] text-left bg-transparent border-0 border-b border-line last:border-0 cursor-pointer hover:bg-panel2" :class="seq.proxies.includes(p.id) ? 'font-semibold' : ''">
-              <span class="inline-block min-w-[22px] text-center rounded-full text-[11px]" :class="seq.proxies.includes(p.id) ? 'bg-accent text-white' : 'text-faint'">{{ seq.proxies.includes(p.id) ? seq.proxies.indexOf(p.id) + 1 : '·' }}</span>
-              <span class="flex-1 truncate">{{ p.name }}</span><span class="text-faint text-[11.5px]">{{ p.geo?.ip || '' }}</span>
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <span class="text-[12px] font-semibold text-muted">{{ t('proxies.seqProxies') }} <span class="tabular-nums text-faint">({{ seq.proxies.length || proxies.length }})</span></span>
+            <button v-if="seq.proxies.length" type="button" class="btn btn-plain btn-sm !h-5 !px-1.5 text-muted" @click="seq.proxies = []; seq.result = null">{{ t('proxies.seqClear') }}</button>
+          </div>
+          <div class="max-h-[220px] overflow-auto bg-panel border border-line rounded-m">
+            <button v-for="p in proxies" :key="p.id" type="button" @click="pick(seq.proxies, p.id)" class="w-full flex items-center gap-2.5 px-3 py-1.5 text-[13px] text-left bg-transparent border-0 border-b border-line last:border-0 cursor-pointer hover:bg-hover" :class="seq.proxies.includes(p.id) ? 'font-medium text-ink' : 'text-ink'">
+              <span class="inline-grid place-items-center size-5 rounded-full text-[11px] tabular-nums shrink-0" :class="seq.proxies.includes(p.id) ? 'bg-accent text-white font-semibold' : 'border border-line2 text-faint'">{{ seq.proxies.includes(p.id) ? seq.proxies.indexOf(p.id) + 1 : '' }}</span>
+              <span class="flex-1 truncate">{{ p.name }}</span>
+              <span v-if="p.geo?.ip" class="font-mono text-faint text-[11.5px]">{{ p.geo.ip }}</span>
             </button>
           </div>
         </div>
       </div>
-      <div v-if="seq.result" class="text-[12.5px] border border-line rounded-lg p-2.5 flex flex-col gap-1">
-        <div v-for="p in seq.result.pairs" :key="p.profileId">
-          {{ nameOf(p.profileId) }} → <b v-if="p.proxyId">{{ proxyName(p.proxyId) }}</b><span v-else class="text-bad">{{ why(p.reason) }}</span>
+      <div v-if="seq.result" class="text-[12.5px] bg-panel border border-line rounded-m p-3 flex flex-col gap-1.5 max-h-[160px] overflow-auto">
+        <div v-for="p in seq.result.pairs" :key="p.profileId" class="flex items-center gap-2">
+          <span class="truncate">{{ nameOf(p.profileId) }}</span>
+          <cm-icon name="arrow-right" :size="13" class="text-faint shrink-0"/>
+          <span v-if="p.proxyId" class="font-medium text-ink truncate">{{ proxyName(p.proxyId) }}</span>
+          <span v-else class="badge bad">{{ why(p.reason) }}</span>
         </div>
-        <div v-if="seq.result.skippedProxies.length" class="text-faint">{{ t('proxies.seqSkippedIp', { n: seq.result.skippedProxies.length }) }}</div>
+        <div v-if="seq.result.skippedProxies.length" class="text-faint text-[12px] pt-1 border-t border-line">{{ t('proxies.seqSkippedIp', { n: seq.result.skippedProxies.length }) }}</div>
       </div>
       <template #footer>
         <button class="btn" :disabled="seq.busy" @click="seq.open = false">{{ t('common.cancel') }}</button>
         <button class="btn" :disabled="seq.busy || !seq.profiles.length" :title="seq.profiles.length ? '' : t('proxies.seqNeed')" @click="runSeq(true)">{{ t('proxies.seqPreview') }}</button>
-        <button class="btn btn-start" :disabled="seq.busy || !seq.result" @click="runSeq(false)">{{ t('proxies.seqApply') }}</button>
+        <button class="btn btn-primary" :disabled="seq.busy || !seq.result" @click="runSeq(false)">
+          <span v-if="seq.busy" class="spin"></span><template v-else>{{ t('proxies.seqApply') }}</template>
+        </button>
       </template>
     </cm-dialog>
   </cm-page>`,
