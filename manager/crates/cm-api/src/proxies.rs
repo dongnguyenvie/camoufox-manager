@@ -7,7 +7,7 @@
 //! | `POST /api/proxies` | create `{name, scheme, host, port, username?, password?, rotateUrl?, rotateOnStart?}` |
 //! | `PUT /api/proxies/{id}` | replace; omit `password` to keep it, `clearPassword: true` to remove |
 //! | `DELETE /api/proxies/{id}` | delete (unassigns from profiles) |
-//! | `POST /api/proxies/import` | `{text}`; 400 `{rejected:[{line,code}]}` when any line is bad |
+//! | `POST /api/proxies/import` | `{text}`; saves the valid lines, `{created, skipped, rejected:[{line,code}]}` |
 //! | `POST /api/proxies/{id}/check` | check through the relay |
 //! | `POST /api/proxies/{id}/rotate` | call the change-IP link, then re-check; `{ok, geo?, error?}` |
 //! | `POST /api/proxies/{id}/assign` | `{profileIds}` one proxy → many profiles |
@@ -87,12 +87,7 @@ struct ImportBody {
 
 async fn import(State(m): State<Shared>, Json(b): Json<ImportBody>) -> Result<Response, super::ApiError> {
     let r = m.import_proxies(&b.text).await?;
-    let status = if r.rejected.is_empty() { StatusCode::OK } else { StatusCode::BAD_REQUEST };
-    let mut body = serde_json::to_value(&r)?;
-    if !r.rejected.is_empty() {
-        body["error"] = json!(format!("{} line(s) are not valid proxies, nothing was imported", r.rejected.len()));
-    }
-    Ok((status, Json(body)).into_response())
+    Ok((StatusCode::OK, Json(serde_json::to_value(&r)?)).into_response())
 }
 
 async fn check_proxy(State(m): State<Shared>, Path(id): Path<ProxyId>) -> ApiResult {

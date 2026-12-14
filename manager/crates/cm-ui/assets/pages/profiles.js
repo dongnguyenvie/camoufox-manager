@@ -9,8 +9,8 @@ I18N.add({
     'profiles.search': 'Search name, ID, IP, country…',
     'profiles.filter.all': 'All',
     'profiles.filter.running': 'Running',
-    'profiles.filter.own': 'Own proxy',
-    'profiles.filter.none': 'No proxy',
+    'profiles.filter.own': 'With proxy',
+    'profiles.filter.none': 'Without proxy',
     'profiles.hint': 'Click a cell to select · drag / {shift} for a range · {cmdc} pastes into Excel',
     'profiles.copyTable': 'Copy table',
     'profiles.copyTableTitle': 'Copy the whole visible table (with headers)',
@@ -51,7 +51,7 @@ I18N.add({
     'profiles.createTitle': 'New {name} profile',
     'profiles.name': 'Name',
     'profiles.namePlaceholder': 'e.g. Shop 01',
-    'profiles.os': 'Fingerprint OS',
+    'profiles.os': 'System to imitate',
     'profiles.fpOnce': 'The fingerprint is generated once and stays the same for this profile.',
     'profiles.createProxy': 'Proxy',
     'profiles.createProxyHint': 'Add proxies on the Proxy page. You can change it later in Edit.',
@@ -112,13 +112,38 @@ I18N.add({
     'profiles.col.resolution': 'Resolution',
     'profiles.col.path': 'Path',
     'profiles.col.size': 'Size',
+    'profiles.col.notes': 'Notes',
+    'profiles.notesPlaceholder': 'Double-click to add a note',
+    'profiles.notesEditHint': 'Enter saves · Esc cancels',
+    'profiles.notesSaved': 'Note saved',
+    'profiles.pin': 'Pin to the top',
+    'profiles.unpin': 'Unpin',
+    'profiles.more': 'More actions',
+    'profiles.failedStart': 'failed to start',
+    'profiles.cols': 'Columns',
+    'profiles.colsTitle': 'Choose which columns to show',
+    'profiles.cols.simple': 'Simple',
+    'profiles.cols.all': 'All',
+    'profiles.guard.title': 'Start “{name}”?',
+    'profiles.guard.noProxy': 'No proxy: this profile will open on your real IP.',
+    'profiles.guard.unchecked': 'Proxy not checked yet: it may be dead or slow. Check it first, or start anyway.',
+    'profiles.guard.checkStart': 'Check and start',
+    'profiles.guard.anyway': 'Start anyway',
+    'profiles.guard.dontAsk': 'Don’t ask again this session',
+    'profiles.guard.checkFailed': 'The proxy did not answer, so the profile was not started: {msg}',
+    'profiles.osHint': 'Pick the system your accounts normally use.',
+    'profiles.ownIp': 'This profile will use your own IP address.',
+    'profiles.createStart': 'Create and start',
+    'profiles.createMany': 'Create many…',
+    'profiles.copyWs': 'Copy a Playwright snippet',
+    'profiles.copiedSnippet': 'Copied a Python snippet with the endpoint',
   },
   vi: {
     'profiles.search': 'Tìm theo tên, ID, IP, quốc gia…',
     'profiles.filter.all': 'Tất cả',
     'profiles.filter.running': 'Đang chạy',
-    'profiles.filter.own': 'Proxy riêng',
-    'profiles.filter.none': 'Không proxy',
+    'profiles.filter.own': 'Có proxy',
+    'profiles.filter.none': 'Không có proxy',
     'profiles.hint': 'Bấm ô để chọn · kéo / {shift} để chọn vùng · {cmdc} dán được vào Excel',
     'profiles.copyTable': 'Sao chép bảng',
     'profiles.copyTableTitle': 'Sao chép toàn bộ bảng đang hiện (kèm tiêu đề)',
@@ -159,7 +184,7 @@ I18N.add({
     'profiles.createTitle': 'Tạo profile {name}',
     'profiles.name': 'Tên',
     'profiles.namePlaceholder': 'Ví dụ: Shop 01',
-    'profiles.os': 'Hệ điều hành của fingerprint',
+    'profiles.os': 'Hệ điều hành cần giả lập',
     'profiles.fpOnce': 'Fingerprint được sinh một lần và giữ nguyên cho profile này.',
     'profiles.createProxy': 'Proxy',
     'profiles.createProxyHint': 'Thêm proxy ở trang Proxy. Có thể đổi sau trong Sửa.',
@@ -220,6 +245,31 @@ I18N.add({
     'profiles.col.resolution': 'Độ phân giải',
     'profiles.col.path': 'Đường dẫn',
     'profiles.col.size': 'Dung lượng',
+    'profiles.col.notes': 'Ghi chú',
+    'profiles.notesPlaceholder': 'Bấm đúp để thêm ghi chú',
+    'profiles.notesEditHint': 'Enter để lưu · Esc để huỷ',
+    'profiles.notesSaved': 'Đã lưu ghi chú',
+    'profiles.pin': 'Ghim lên đầu',
+    'profiles.unpin': 'Bỏ ghim',
+    'profiles.more': 'Thêm thao tác',
+    'profiles.failedStart': 'mở không được',
+    'profiles.cols': 'Cột',
+    'profiles.colsTitle': 'Chọn các cột cần hiện',
+    'profiles.cols.simple': 'Gọn',
+    'profiles.cols.all': 'Tất cả',
+    'profiles.guard.title': 'Mở “{name}”?',
+    'profiles.guard.noProxy': 'Chưa có proxy: profile sẽ mở bằng IP thật của bạn.',
+    'profiles.guard.unchecked': 'Proxy chưa được kiểm tra: có thể đã chết hoặc chậm. Kiểm tra trước, hoặc cứ mở.',
+    'profiles.guard.checkStart': 'Kiểm tra rồi mở',
+    'profiles.guard.anyway': 'Cứ mở',
+    'profiles.guard.dontAsk': 'Không hỏi lại trong phiên này',
+    'profiles.guard.checkFailed': 'Proxy không phản hồi nên chưa mở profile: {msg}',
+    'profiles.osHint': 'Chọn hệ điều hành mà các tài khoản của bạn thường dùng.',
+    'profiles.ownIp': 'Profile này sẽ dùng IP của chính bạn.',
+    'profiles.createStart': 'Tạo và mở',
+    'profiles.createMany': 'Tạo nhiều…',
+    'profiles.copyWs': 'Sao chép đoạn mã Playwright',
+    'profiles.copiedSnippet': 'Đã sao chép đoạn Python có endpoint',
   },
 });
 
@@ -244,54 +294,66 @@ const tzOf = p => p.timezone || p.assigned?.geo?.timezone || (p.timezoneByIp ? t
 const storageCol = key => ({ h: key, raw: true, k: 'yn', get: p => p.fp?.storage?.[key], v: p => yn(p.fp?.storage?.[key]) });
 
 const ALL = [
-  { h: 'profiles.col.name', w: 170, k: 'name', v: p => p.name },
-  { g: 'profiles.group.profile', h: 'profiles.col.status', w: 112, k: 'status', v: p => (p.crashed && !p.running ? t('profiles.status.crashed') : t(p.running ? 'profiles.status.running' : 'profiles.status.stopped')) + (p.lease ? ' · ' + t('profiles.lease', { holder: p.lease.holder }) : '') },
-  { h: 'org.col.tags', w: 170, k: 'tags', v: p => CM.orgText.tags(p) },
-  { h: 'org.col.group', w: 120, k: 'group', v: p => CM.orgText.group(p) },
-  { h: 'profiles.col.id', w: 210, cls: 'mono', v: p => p.id },
-  { h: 'profiles.col.activity', w: 112, s: p => p.running ? Date.now() : Date.parse(p.lastActivity) || 0, v: p => p.running ? t('profiles.activity.running', { ago: fmt.ago(p.running.startedAt) }) : fmt.ago(p.lastActivity) },
-  { h: 'profiles.col.os', w: 80, v: p => osName(p.os) },
-  { g: 'profiles.group.proxy', h: 'profiles.col.proxy', w: 250, k: 'proxy', v: p => p.assigned ? proxyLabel(p.assigned) : t('proxies.none') },
-  { h: 'profiles.col.type', w: 84, k: 'type', v: p => t(p.assigned ? 'profiles.own' : 'profiles.no') },
-  { h: 'profiles.col.exitIp', w: 140, cls: 'mono', v: p => p.assigned ? (p.assigned.geo?.ip || '?') : '—' },
-  { h: 'profiles.col.localPort', w: 140, cls: 'mono', v: p => p.assigned?.port ? '127.0.0.1:' + p.assigned.port : '—' },
-  { h: '', w: 34, k: 'check', cls: '!px-1 !text-center', v: () => '' },
-  { g: 'profiles.group.region', h: 'profiles.col.country', w: 140, k: 'geo', v: p => p.assigned?.geo ? p.assigned.geo.country : '—' },
-  { h: 'profiles.col.timezone', w: 150, cls: 'mono', v: tzOf },
-  { h: 'profiles.col.language', w: 80, v: p => p.settings?.locale || langOf(p.fp?.language) },
-  { g: 'profiles.group.fingerprint', h: 'profiles.col.browser', w: 100, v: p => browserOf(p.fp?.userAgent) },
-  { h: 'profiles.col.resolution', w: 104, cls: 'num', v: p => p.fp?.resolution || '—' },
-  { h: 'DPR', raw: true, w: 52, cls: 'num', v: p => p.fp?.dpr ?? '—' },
-  { h: 'CPU', raw: true, w: 52, cls: 'num', v: p => p.fp?.cpu ?? '—' },
-  { h: 'RAM', raw: true, w: 64, cls: 'num', v: p => p.fp ? (p.fp.ram ?? '—') + ' GB' : '—' },
-  { h: 'GPU', raw: true, w: 190, v: p => p.fp ? shortGpu(p.fp.webglRenderer) || p.fp.webglVendor || '—' : '—' },
-  { h: 'Canvas', raw: true, w: 70, v: p => p.fp?.noise?.canvas || '—' },
-  { h: 'WebGL', raw: true, w: 70, v: p => p.fp?.noise?.webgl || '—' },
-  { h: 'Audio', raw: true, w: 70, v: p => p.fp?.noise?.audio || '—' },
-  { h: 'Rects', raw: true, w: 70, v: p => p.fp?.noise?.rects || '—' },
-  { h: 'WebRTC', raw: true, w: 84, v: p => p.fp?.webrtc || p.settings?.webrtc || '—' },
-  { h: 'Fonts', raw: true, w: 60, cls: 'num', v: p => p.fp?.fonts ?? '—' },
-  { h: 'User-Agent', raw: true, w: 260, cls: 'mono', v: p => p.fp?.userAgent || '—' },
-  { g: 'profiles.group.data', h: 'profiles.col.path', w: 300, cls: 'mono', v: p => p.path.dir },
-  { h: '', w: 34, k: 'reveal', cls: '!px-1 !text-center', v: () => '' },
-  { h: 'profiles.col.size', w: 92, cls: 'num', s: p => p.path.sizeBytes, v: p => p.path.exists ? fmt.size(p.path.sizeBytes) : t('profiles.notYet') },
-  { w: 66, ...storageCol('session') },
-  { w: 56, ...storageCol('local') },
-  { w: 64, ...storageCol('history') },
-  { w: 84, ...storageCol('passwords') },
-  { h: 'ws', raw: true, hf: o => (o?.wsProtocol || 'Playwright') + ' (ws)', w: 280, cls: 'mono', v: p => p.running?.ws || '—' },
+  { id: 'name', lock: true, h: 'profiles.col.name', w: 140, k: 'name', v: p => p.name },
+  { id: 'status', simple: true, g: 'profiles.group.profile', h: 'profiles.col.status', w: 96, k: 'status', v: p => (p.crashed && !p.running ? t('profiles.status.crashed') : t(p.running ? 'profiles.status.running' : 'profiles.status.stopped')) + (p.lease ? ' · ' + t('profiles.lease', { holder: p.lease.holder }) : '') },
+  { id: 'tags', simple: true, h: 'org.col.tags', w: 90, k: 'tags', v: p => CM.orgText.tags(p) },
+  { id: 'group', simple: true, h: 'org.col.group', w: 84, k: 'group', v: p => CM.orgText.group(p) },
+  { id: 'pid', h: 'profiles.col.id', w: 210, cls: 'mono', v: p => p.id },
+  { id: 'activity', simple: true, h: 'profiles.col.activity', w: 90, s: p => p.running ? Date.now() : Date.parse(p.lastActivity) || 0, v: p => p.running ? t('profiles.activity.running', { ago: fmt.ago(p.running.startedAt) }) : fmt.ago(p.lastActivity) },
+  { id: 'os', h: 'profiles.col.os', w: 80, v: p => osName(p.os) },
+  { id: 'proxy', simple: true, g: 'profiles.group.proxy', h: 'profiles.col.proxy', w: 210, k: 'proxy', v: p => p.assigned ? proxyLabel(p.assigned) : t('proxies.none') },
+  { id: 'type', h: 'profiles.col.type', w: 84, k: 'type', v: p => t(p.assigned ? 'profiles.own' : 'profiles.no') },
+  { id: 'exitIp', h: 'profiles.col.exitIp', w: 140, cls: 'mono', v: p => p.assigned ? (p.assigned.geo?.ip || '?') : '—' },
+  { id: 'localPort', h: 'profiles.col.localPort', w: 140, cls: 'mono', v: p => p.assigned?.port ? '127.0.0.1:' + p.assigned.port : '—' },
+  { id: 'check', dep: 'proxy', h: '', w: 34, k: 'check', cls: '!px-1 !text-center', v: () => '' },
+  { id: 'country', simple: true, g: 'profiles.group.region', h: 'profiles.col.country', w: 106, k: 'geo', v: p => p.assigned?.geo ? p.assigned.geo.country : '—' },
+  { id: 'notes', simple: true, h: 'profiles.col.notes', w: 120, k: 'notes', v: p => p.notes || '' },
+  { id: 'timezone', h: 'profiles.col.timezone', w: 150, cls: 'mono', v: tzOf },
+  { id: 'language', h: 'profiles.col.language', w: 80, v: p => p.settings?.locale || langOf(p.fp?.language) },
+  { id: 'browser', g: 'profiles.group.fingerprint', h: 'profiles.col.browser', w: 100, v: p => browserOf(p.fp?.userAgent) },
+  { id: 'resolution', h: 'profiles.col.resolution', w: 104, cls: 'num', v: p => p.fp?.resolution || '—' },
+  { id: 'dpr', h: 'DPR', raw: true, w: 52, cls: 'num', v: p => p.fp?.dpr ?? '—' },
+  { id: 'cpu', h: 'CPU', raw: true, w: 52, cls: 'num', v: p => p.fp?.cpu ?? '—' },
+  { id: 'ram', h: 'RAM', raw: true, w: 64, cls: 'num', v: p => p.fp ? (p.fp.ram ?? '—') + ' GB' : '—' },
+  { id: 'gpu', h: 'GPU', raw: true, w: 190, v: p => p.fp ? shortGpu(p.fp.webglRenderer) || p.fp.webglVendor || '—' : '—' },
+  { id: 'canvas', h: 'Canvas', raw: true, w: 70, v: p => p.fp?.noise?.canvas || '—' },
+  { id: 'webgl', h: 'WebGL', raw: true, w: 70, v: p => p.fp?.noise?.webgl || '—' },
+  { id: 'audio', h: 'Audio', raw: true, w: 70, v: p => p.fp?.noise?.audio || '—' },
+  { id: 'rects', h: 'Rects', raw: true, w: 70, v: p => p.fp?.noise?.rects || '—' },
+  { id: 'webrtc', h: 'WebRTC', raw: true, w: 84, v: p => p.fp?.webrtc || p.settings?.webrtc || '—' },
+  { id: 'fonts', h: 'Fonts', raw: true, w: 60, cls: 'num', v: p => p.fp?.fonts ?? '—' },
+  { id: 'ua', h: 'User-Agent', raw: true, w: 260, cls: 'mono', v: p => p.fp?.userAgent || '—' },
+  { id: 'path', g: 'profiles.group.data', h: 'profiles.col.path', w: 300, cls: 'mono', v: p => p.path.dir },
+  { id: 'reveal', dep: 'path', h: '', w: 34, k: 'reveal', cls: '!px-1 !text-center', v: () => '' },
+  { id: 'size', h: 'profiles.col.size', w: 92, cls: 'num', s: p => p.path.sizeBytes, v: p => p.path.exists ? fmt.size(p.path.sizeBytes) : t('profiles.notYet') },
+  { id: 'st-session', w: 66, ...storageCol('session') },
+  { id: 'st-local', w: 56, ...storageCol('local') },
+  { id: 'st-history', w: 64, ...storageCol('history') },
+  { id: 'st-passwords', w: 84, ...storageCol('passwords') },
+  { id: 'ws', k: 'ws', h: 'ws', raw: true, hf: o => (o?.wsProtocol || 'Playwright') + ' (ws)', w: 280, cls: 'mono', v: p => p.running?.ws || '—' },
 ];
-const LAST = ALL.length - 1;
 const OSES = [{ k: 'win', t: 'Windows' }, { k: 'mac', t: 'macOS' }, { k: 'lin', t: 'Linux' }];
 const FILTERS = ['all', 'running', 'own', 'none'];
 
-// Group header row: each group spans until the next group (the Name column has none).
-const GROUPS = [];
-ALL.forEach((c, i) => {
-  if (!c.g) return;
-  let n = 1; while (ALL[i + n] && !ALL[i + n].g) n++;
-  GROUPS.push({ g: c.g, n });
-});
+// Every column belongs to the group announced by the nearest earlier `g` (the Name column has none).
+{ let cur = null; ALL.forEach(c => { if (c.g) cur = c.g; c.gk = c.id === 'name' ? null : cur; }); }
+const SIMPLE = ALL.filter(c => c.simple || c.lock).map(c => c.id);
+const ALL_IDS = ALL.map(c => c.id);
+const CHOOSABLE = ALL.filter(c => !c.lock && !c.dep);
+const COLS_KEY = 'cm.cols', PINS_KEY = 'cm.pins';
+const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (_) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* private mode: keep it in memory */ } };
+// "System to imitate" starts on the machine the user is sitting at.
+const hostOs = () => { const s = navigator.platform || ''; return /mac|iphone|ipad/i.test(s) ? 'mac' : /win/i.test(s) ? 'win' : /linux|x11/i.test(s) ? 'lin' : 'win'; };
+// Session-wide "don't ask again" for the pre-launch guard.
+let guardOff = false;
+const playwrightSnippet = ws => `from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.firefox.connect("${ws}")
+    page = browser.contexts[0].pages[0] if browser.contexts and browser.contexts[0].pages else browser.new_page()
+    page.goto("https://example.com")
+`;
 
 CM.pages.profiles = {
   setup() {
@@ -299,6 +361,34 @@ CM.pages.profiles = {
     const o = ref(null);
     const busy = reactive({});
     const q = ref(''), filter = ref('all'), refreshing = ref(false), sheet = ref(null);
+    // column chooser (kept in localStorage `cm.cols`): a list of column ids, Simple by default
+    const stored = lsGet(COLS_KEY, null);
+    const colIds = ref(Array.isArray(stored) ? stored.filter(id => ALL_IDS.includes(id)) : SIMPLE);
+    const colMenu = ref(false), colRoot = ref(null);
+    const cols = computed(() => {
+      const on = new Set([...colIds.value, 'name']);
+      let prev = null;
+      return ALL.filter(c => on.has(c.id) || (c.dep && on.has(c.dep))).map(c => {
+        const first = !!c.gk && c.gk !== prev; prev = c.gk;
+        return { ...c, g: first ? c.gk : undefined };
+      });
+    });
+    const lastC = computed(() => cols.value.length - 1);
+    const GROUPS = computed(() => {
+      const out = [];
+      cols.value.forEach((c, i) => {
+        if (!c.g) return;
+        let n = 1; while (cols.value[i + n] && !cols.value[i + n].g && cols.value[i + n].gk) n++;
+        out.push({ g: c.g, n });
+      });
+      return out;
+    });
+    const colOn = id => colIds.value.includes(id);
+    const setCols = ids => { colIds.value = ids; lsSet(COLS_KEY, ids); sel.a = sel.f = null; };
+    const toggleCol = id => setCols(colOn(id) ? colIds.value.filter(x => x !== id) : [...colIds.value, id]);
+    const preset = k => setCols(k === 'all' ? [...ALL_IDS] : [...SIMPLE]);
+    const presetOn = k => { const have = new Set(colIds.value), want = k === 'all' ? ALL_IDS : SIMPLE; return want.every(id => have.has(id)) && have.size === want.length; };
+    const colGroups = CHOOSABLE.reduce((a, c) => { const g = a.find(x => x.g === c.gk); g ? g.cols.push(c) : a.push({ g: c.gk, cols: [c] }); return a; }, []);
     // selection: a = anchor cell, f = focus cell, each {id, c}; by id so it survives data refreshes
     const sel = reactive({ a: null, f: null, drag: false });
     // organization (components/org.js): tags/group/OS filters, sort, checkbox selection, saved views, bulk actions
@@ -309,7 +399,7 @@ CM.pages.profiles = {
     let px;
     async function load(forceRefresh) {
       // A proxy dropdown is open: do not re-render under it (it would close).
-      if (!forceRefresh && document.activeElement?.tagName === 'SELECT') return;
+      if (!forceRefresh && (document.activeElement?.tagName === 'SELECT' || ne.id)) return;
       try {
         const [ov] = await Promise.all([api('/api/overview'), px.fetchProxies(), orgx.loadOrg()]);
         o.value = ov;
@@ -328,10 +418,16 @@ CM.pages.profiles = {
     const goInstall = () => { location.hash = '#/settings/install'; };
     const goLog = () => { location.hash = '#/settings'; };
 
+    const pins = ref(lsGet(PINS_KEY, []));
+    const pinSet = computed(() => new Set(Array.isArray(pins.value) ? pins.value : []));
+    const togglePin = id => { pins.value = pinSet.value.has(id) ? pins.value.filter(x => x !== id) : [...pins.value, id]; lsSet(PINS_KEY, pins.value); };
     const view = computed(() => {
       if (!o.value) return [];
       const needle = q.value.toLowerCase();
-      return orgx.sortRows(orgx.filterRows(o.value.profiles), ALL).filter(p => {
+      const rows = orgx.sortRows(orgx.filterRows(o.value.profiles), cols.value);
+      // pinned rows first, the chosen order kept inside each half
+      const pinned = rows.filter(p => pinSet.value.has(p.id));
+      return (pinned.length ? [...pinned, ...rows.filter(p => !pinSet.value.has(p.id))] : rows).filter(p => {
         if (filter.value === 'running' && !p.running) return false;
         if (filter.value === 'own' && !p.assigned) return false;
         if (filter.value === 'none' && p.assigned) return false;
@@ -357,17 +453,17 @@ CM.pages.profiles = {
 
     function setSel(r, c, extend) {
       const p = view.value[r]; if (!p) return;
-      c = Math.max(0, Math.min(LAST, c));
+      c = Math.max(0, Math.min(lastC.value, c));
       sel.f = { id: p.id, c };
       if (!extend || !sel.a) sel.a = { ...sel.f };
       nextTick(() => sheet.value?.querySelector(`tbody tr:nth-child(${r + 1}) td:nth-child(${c + 2})`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
     }
     const selectRow = r => {
       const id = view.value[r].id;
-      sel.a = { id, c: 0 }; sel.f = { id, c: LAST }; sheet.value.focus();
+      sel.a = { id, c: 0 }; sel.f = { id, c: lastC.value }; sheet.value.focus();
     };
     const down = (e, r, c) => {
-      if (e.target.closest('select,button')) return;
+      if (e.target.closest('select,button,input')) return;
       e.preventDefault(); sheet.value.focus();
       setSel(r, c, e.shiftKey); sel.drag = true;
     };
@@ -375,21 +471,21 @@ CM.pages.profiles = {
     const up = () => { sel.drag = false; };
 
     function tsv(rows, c0, c1, withHead) {
-      const cols = ALL.slice(c0, c1 + 1).filter(c => c.h); // skip button columns
-      const lines = rows.map(p => cols.map(c => tsvCell(raw(c, p))).join('\t'));
-      if (withHead) lines.unshift(cols.map(head).join('\t'));
+      const cs = cols.value.slice(c0, c1 + 1).filter(c => c.h); // skip button columns
+      const lines = rows.map(p => cs.map(c => tsvCell(raw(c, p))).join('\t'));
+      if (withHead) lines.unshift(cs.map(head).join('\t'));
       return lines.join('\n');
     }
     function selectedText() {
       const R = rect.value; if (!R) return null;
-      if (R.r0 === R.r1 && R.c0 === R.c1) return raw(ALL[R.c0], view.value[R.r0]);
+      if (R.r0 === R.r1 && R.c0 === R.c1) return raw(cols.value[R.c0], view.value[R.r0]);
       return tsv(view.value.slice(R.r0, R.r1 + 1), R.c0, R.c1, false);
     }
     function flash() {
       sheet.value.querySelectorAll('td.sel').forEach(td => { td.classList.remove('flash'); void td.offsetWidth; td.classList.add('flash'); });
     }
     const dbl = e => {
-      if (e.target.closest('select,button')) return;
+      if (e.target.closest('select,button,input')) return;
       const s = selectedText();
       if (s != null) { navigator.clipboard.writeText(s); flash(); toast(t('common.copied')); }
     };
@@ -400,7 +496,7 @@ CM.pages.profiles = {
       if (mv) { e.preventDefault(); setSel(Math.max(0, Math.min(view.value.length - 1, r + mv[0])), c + mv[1], e.shiftKey && e.key !== 'Tab'); return; }
       if ((e.metaKey || e.ctrlKey) && e.key === 'a') {
         e.preventDefault();
-        if (view.value.length) { sel.a = { id: view.value[0].id, c: 0 }; sel.f = { id: view.value.at(-1).id, c: LAST }; }
+        if (view.value.length) { sel.a = { id: view.value[0].id, c: 0 }; sel.f = { id: view.value.at(-1).id, c: lastC.value }; }
         return;
       }
       if (e.key === 'Escape') sel.a = sel.f = null;
@@ -413,7 +509,7 @@ CM.pages.profiles = {
       toast(s.includes('\t') || s.includes('\n') ? t('profiles.copiedRange') : t('common.copied'));
     }
     const copyAll = () => {
-      navigator.clipboard.writeText(tsv(view.value, 0, LAST, true));
+      navigator.clipboard.writeText(tsv(view.value, 0, lastC.value, true));
       toast(t('profiles.copiedRows', { n: view.value.length }));
     };
 
@@ -423,13 +519,70 @@ CM.pages.profiles = {
       await load(true);
       refreshing.value = false;
     }
+    // A failed start leaves a red "failed to start" badge (error as tooltip) until the next start.
+    const failed = reactive({});
     async function act(name, id) {
       busy[id] = true;
+      if (name === 'start') delete failed[id];
       try {
         const r = await api(`/api/profiles/${id}/${name}`, { method: 'POST' });
         toast(name === 'start' ? (r.geo?.ip ? t('profiles.startedVia', { ip: r.geo.ip }) : t('profiles.started')) : t('profiles.stopped'));
-      } catch (e) { toast(e.message, true); }
+      } catch (e) { if (name === 'start') failed[id] = e.message; toast(e.message, true); }
       busy[id] = false; load();
+    }
+
+    /* ---------- pre-launch guard: no proxy, or a proxy that was never checked ---------- */
+    const guard = reactive({ p: null, dont: false, busy: false });
+    const guardKind = p => !p.assigned ? 'noProxy' : !p.assigned.geo ? 'unchecked' : null;
+    function startRow(p) {
+      const kind = guardKind(p);
+      if (!kind || guardOff) return act('start', p.id);
+      guard.p = p; guard.dont = false; guard.busy = false;
+    }
+    function guardGo(checkFirst) {
+      const p = guard.p; if (!p) return;
+      if (guard.dont) guardOff = true;
+      if (!checkFirst) { guard.p = null; return act('start', p.id); }
+      guard.busy = true;
+      api(`/api/proxies/${p.assigned.id}/check`, { method: 'POST' })
+        .then(() => { guard.p = null; guard.busy = false; return act('start', p.id); })
+        .catch(e => { guard.busy = false; guard.p = null; toast(t('profiles.guard.checkFailed', { msg: e.message }), true); load(); });
+    }
+
+    /* ---------- row "more" menu (position: fixed, so the scrolling table does not clip it) ---------- */
+    const menu = reactive({ id: null, x: 0, y: 0 });
+    const menuP = computed(() => (menu.id && o.value?.profiles.find(p => p.id === menu.id)) || null);
+    function openMenu(p, e) {
+      if (menu.id === p.id) { menu.id = null; return; }
+      const r = e.currentTarget.getBoundingClientRect();
+      menu.id = p.id; menu.x = Math.max(8, Math.min(window.innerWidth - 208, r.right - 200)); menu.y = r.bottom + 4;
+      if (menu.y + 260 > window.innerHeight) menu.y = Math.max(8, r.top - 4 - 250);
+      nextTick(() => document.querySelector('#row-menu button:not(:disabled)')?.focus());
+    }
+    const menuDo = fn => { const p = menuP.value; menu.id = null; if (p) fn(p); };
+    const menuAway = e => { if (menu.id && !e.target.closest('#row-menu,[data-more]')) menu.id = null; };
+    const menuKey = e => { if (e.key === 'Escape') { menu.id = null; colMenu.value = false; } };
+    const colAway = e => { if (colMenu.value && colRoot.value && !colRoot.value.contains(e.target)) colMenu.value = false; };
+
+    /* ---------- notes: double-click a cell to edit, Enter saves, Esc cancels ---------- */
+    const ne = reactive({ id: null, val: '' });
+    function noteEdit(p) { ne.id = p.id; ne.val = p.notes || ''; nextTick(() => document.getElementById('note-edit')?.focus()); }
+    async function noteSave(p) {
+      if (ne.id !== p.id) return;
+      const val = ne.val.trim().slice(0, 2000);
+      ne.id = null;
+      if (val === (p.notes || '')) return;
+      try {
+        // PUT replaces the whole document, so send the settings back unchanged
+        await api(`/api/profiles/${p.id}`, { method: 'PUT', body: JSON.stringify({ name: p.name, notes: val, settings: p.settings }) });
+        toast(t('profiles.notesSaved'));
+      } catch (e) { toast(e.message, true); }
+      load();
+    }
+    const notePreview = n => n.length > 40 ? n.slice(0, 40).trimEnd() + '…' : n;
+    function copySnippet(p) {
+      navigator.clipboard.writeText(playwrightSnippet(p.running.ws));
+      toast(t('profiles.copiedSnippet'));
     }
     const reveal = p => api(`/api/profiles/${p.id}/reveal`, { method: 'POST' }).catch(err => toast(err.message, true));
 
@@ -470,9 +623,18 @@ CM.pages.profiles = {
     const cookies = reactive({ id: null }); // cookies dialog (components/cookies.js)
     const cookiesFor = computed(() => (cookies.id && o.value?.profiles.find(p => p.id === cookies.id)) || null);
     const nameInput = ref(null);
-    const openCreate = () => { dlg.open = true; dlg.name = ''; dlg.os = 'win'; dlg.proxyId = ''; dlg.proxyLine = ''; nextTick(() => nameInput.value?.focus()); };
-    // `thenEdit`: open the full settings form (components/profile-form.js) on the new profile.
-    async function create(thenEdit) {
+    // First proxy that is checked (has a geo) and not used by any profile yet; none → own IP.
+    const freeProxy = () => px.proxies.value.find(x => x.geo && !x.usedBy);
+    const openCreate = () => { dlg.open = true; dlg.name = ''; dlg.os = hostOs(); dlg.proxyId = freeProxy() ? String(freeProxy().id) : ''; dlg.proxyLine = ''; nextTick(() => nameInput.value?.focus()); };
+    const createMany = () => { dlg.open = false; try { sessionStorage.setItem('cm.make', '1'); } catch {} location.hash = '#/templates'; };
+    // The new row is scrolled into view and washed with the accent colour for 2 s.
+    const fresh = ref(null); let freshTimer;
+    function flashRow(id) {
+      fresh.value = id; clearTimeout(freshTimer); freshTimer = setTimeout(() => { fresh.value = null; }, 2000);
+      nextTick(() => nextTick(() => sheet.value?.querySelector(`tr[data-id="${id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })));
+    }
+    // `andStart`: start the browser right after creating it.
+    async function create(andStart) {
       if (!dlg.name.trim() || dlg.busy) return;
       dlg.busy = true;
       let p = null;
@@ -489,7 +651,12 @@ CM.pages.profiles = {
       } catch (e) { toast(e.message, true); }
       dlg.busy = false;
       await load();
-      if (p && thenEdit === true) edit.id = p.id;
+      if (p) {
+        // a filter could hide the new row
+        if (q.value || filter.value !== 'all' || orgx.filtering.value) clearAllFilters();
+        flashRow(p.id);
+        if (andStart === true) act('start', p.id);
+      }
     }
     async function remove() {
       const p = del.p; if (!p) return;
@@ -508,6 +675,7 @@ CM.pages.profiles = {
     let timer;
     onMounted(() => {
       load(); loadTrash();
+      document.addEventListener('mousedown', menuAway); document.addEventListener('mousedown', colAway); document.addEventListener('keydown', menuKey);
       timer = setInterval(() => load(), 5000); // local state only
       document.addEventListener('mouseup', up);
       document.addEventListener('copy', onCopy);
@@ -516,10 +684,12 @@ CM.pages.profiles = {
       clearInterval(timer);
       document.removeEventListener('mouseup', up);
       document.removeEventListener('copy', onCopy);
+      document.removeEventListener('mousedown', menuAway); document.removeEventListener('mousedown', colAway); document.removeEventListener('keydown', menuKey);
+      clearTimeout(freshTimer);
     });
 
     return {
-      xfer, tplx, ...px, ALL, GROUPS, FILTERS, OSES, o, pn, hint, hintDetail, goInstall, goLog, dlg, del, edit, editing, cookies, cookiesFor, nameInput, openCreate, create, remove, trash, openDel, leftText, restore, purge, emptyTrash, saveDays, head, busy, q, filter, refreshing, sheet,
+      xfer, tplx, ...px, cols, GROUPS, colMenu, colRoot, colGroups, colOn, toggleCol, preset, presetOn, pins, pinSet, togglePin, failed, guard, guardKind, startRow, guardGo, menu, menuP, openMenu, menuDo, ne, noteEdit, noteSave, notePreview, copySnippet, fresh, createMany, FILTERS, OSES, o, pn, hint, hintDetail, goInstall, goLog, dlg, del, edit, editing, cookies, cookiesFor, nameInput, openCreate, create, remove, trash, openDel, leftText, restore, purge, emptyTrash, saveDays, head, busy, q, filter, refreshing, sheet,
       runCount, view, hasFilters, clearAllFilters, raw, orgx, manage, load, cellState, selectRow, down, over, dbl, onKey, copyAll, refresh, act, reveal, fmt,
     };
   },
@@ -529,6 +699,7 @@ CM.pages.profiles = {
       <div class="seg" role="group" :aria-label="t('nav.profiles')">
         <button v-for="f in FILTERS" :key="f" type="button" :class="{ on: filter === f }" :aria-pressed="filter === f" @click="filter = f">{{ t('profiles.filter.' + f) }}</button>
       </div>
+      <cm-org-bar part="button" :orgx="orgx" @manage="manage = true"/>
     </template>
     <template #actions>
       <span class="chip max-2xl:hidden"><span class="dot" :class="o ? (o.providerAvailable ? 'bg-ok' : 'bg-bad') : ''"></span>{{ o ? t(o.providerAvailable ? 'engine.ready' : 'engine.notReady', { name: pn }) : pn }}</span>
@@ -544,6 +715,21 @@ CM.pages.profiles = {
         <cm-icon name="trash" :size="16"/>
         <span v-if="trash.items.length" class="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-panel border border-line2 text-ink text-[10px] font-semibold leading-[14px] text-center tabular-nums">{{ trash.items.length > 99 ? '99+' : trash.items.length }}</span>
       </button>
+      <div ref="colRoot" class="relative">
+        <button type="button" class="icon-btn" :class="{ on: colMenu }" aria-haspopup="true" :aria-expanded="colMenu" :title="t('profiles.colsTitle')" :aria-label="t('profiles.cols')" @click="colMenu = !colMenu"><cm-icon name="sliders" :size="16"/></button>
+        <div v-if="colMenu" class="mat-popover absolute right-0 top-full mt-2 w-[260px] max-w-[calc(100vw-24px)] max-h-[min(440px,calc(100vh-120px))] overflow-auto z-30 border border-line rounded-l p-2.5 flex flex-col gap-2 animate-pop" role="group" :aria-label="t('profiles.cols')">
+          <div class="seg" role="group">
+            <button type="button" :class="{ on: presetOn('simple') }" :aria-pressed="presetOn('simple')" @click="preset('simple')">{{ t('profiles.cols.simple') }}</button>
+            <button type="button" :class="{ on: presetOn('all') }" :aria-pressed="presetOn('all')" @click="preset('all')">{{ t('profiles.cols.all') }}</button>
+          </div>
+          <div v-for="g in colGroups" :key="g.g">
+            <div class="text-[10.5px] font-semibold text-faint px-1 pb-0.5">{{ t(g.g) }}</div>
+            <label v-for="c in g.cols" :key="c.id" class="flex items-center gap-2 px-1 h-6 rounded-xs text-[12.5px] text-ink cursor-pointer hover:bg-hover">
+              <input type="checkbox" class="m-0" :checked="colOn(c.id)" @change="toggleCol(c.id)">{{ c.hf ? c.h : c.raw ? c.h : t(c.h) }}
+            </label>
+          </div>
+        </div>
+      </div>
       <cm-transfer :export-profile="xfer.exp" :clone-profile="xfer.clone" @close-export="xfer.exp = null" @close-clone="xfer.clone = null" @changed="load()"/>
       <cm-sheets @changed="load()"/>
       <button v-if="o" type="button" class="btn btn-primary" :disabled="!o.providerAvailable" :title="o.providerAvailable ? t('profiles.newTitle') : hint" @click="openCreate">
@@ -564,7 +750,8 @@ CM.pages.profiles = {
       <cm-icon name="alert" class="shrink-0 mt-0.5"/><div><b>{{ t('profiles.engineError') }}</b><br><span class="opacity-85">{{ o.apiError }}</span></div>
     </div>
 
-    <cm-org-bar :orgx="orgx" @manage="manage = true"/>
+    <cm-setup-card/>
+    <cm-org-bar part="chips" :orgx="orgx"/>
     <cm-org-bulk v-if="orgx.checkedIds.value.length" :orgx="orgx" :profiles="o ? o.profiles : []" :proxies="proxies" :provider-available="!!o?.providerAvailable" @done="load()"/>
     <cm-org-manage :open="manage" :orgx="orgx" @close="manage = false" @changed="load()"/>
 
@@ -584,7 +771,7 @@ CM.pages.profiles = {
       </cm-empty>
       <table v-else class="grid-tbl">
         <colgroup>
-          <col style="width:44px"><col v-for="c in ALL" :style="{ width: c.w + 'px' }"><col style="width:280px">
+          <col style="width:44px"><col v-for="c in cols" :style="{ width: c.w + 'px' }"><col style="width:150px">
         </colgroup>
         <thead>
           <tr class="g">
@@ -594,7 +781,7 @@ CM.pages.profiles = {
           </tr>
           <tr class="h">
             <th class="s0 !px-1 !text-left"><input type="checkbox" class="align-middle m-0 mr-1" :checked="orgx.allChecked.value" :indeterminate.prop="orgx.someChecked.value && !orgx.allChecked.value" @change="orgx.toggleAll()" :title="t('org.selectAll')">#</th>
-            <th v-for="(c, i) in ALL" :class="[i === 0 ? 's1' : c.g ? 'gs' : '', c.h && c.k !== 'check' && c.k !== 'reveal' ? 'cursor-pointer select-none' : '']" :title="c.h && c.k !== 'check' && c.k !== 'reveal' ? head(c) + ' · ' + t('org.sort') : head(c)" @click="orgx.setSort(c)">
+            <th v-for="(c, i) in cols" :class="[i === 0 ? 's1' : c.g ? 'gs' : '', c.h && c.k !== 'check' && c.k !== 'reveal' ? 'cursor-pointer select-none' : '']" :title="c.h && c.k !== 'check' && c.k !== 'reveal' ? head(c) + ' · ' + t('org.sort') : head(c)" @click="orgx.setSort(c)">
               <span class="inline-flex items-center gap-1">{{ head(c) }}<cm-icon v-if="c.h && orgx.sort.key === c.h" :name="orgx.sort.dir === 1 ? 'chevron-up' : 'chevron-down'" :size="12" class="text-accent"/></span>
             </th>
             <th class="sr"></th>
@@ -604,21 +791,34 @@ CM.pages.profiles = {
           <template v-if="!o">
             <tr v-for="n in 3" :key="'sk' + n">
               <td class="s0 rn"><div class="skel w-5"></div></td>
-              <td v-for="(c, i) in ALL" :key="i" :class="[i === 0 ? 's1' : c.g ? 'gs' : '']"><div class="skel" :style="{ width: (35 + ((n * 19 + i * 13) % 45)) + '%' }"></div></td>
+              <td v-for="(c, i) in cols" :key="c.id" :class="[i === 0 ? 's1' : c.g ? 'gs' : '']"><div class="skel" :style="{ width: (35 + ((n * 19 + i * 13) % 45)) + '%' }"></div></td>
               <td class="sr"><div class="skel w-24"></div></td>
             </tr>
           </template>
-          <tr v-else v-for="(p, r) in view" :key="p.id" :class="{ live: p.running }">
+          <tr v-else v-for="(p, r) in view" :key="p.id" :data-id="p.id" :class="[{ live: p.running }, 'group/row']">
             <td class="s0 rn !px-1 !text-left" :title="t('profiles.selectRow')" @mousedown.prevent="selectRow(r)">
               <input type="checkbox" class="align-middle m-0 mr-1" :checked="!!orgx.checked[p.id]" :title="t('org.selectRow')" @mousedown.stop @click.stop="orgx.toggle(p.id, $event)">{{ r + 1 }}
             </td>
 
-            <td v-for="(c, i) in ALL" :key="i"
+            <td v-for="(c, i) in cols" :key="c.id"
                 :class="[i === 0 ? 's1 c-name' : c.g ? 'gs' : '', c.cls, cellState(r, i)]"
                 :title="raw(c, p)"
-                @mousedown="down($event, r, i)" @mouseover="over(r, i)" @dblclick="dbl($event)">
+                @mousedown="down($event, r, i)" @mouseover="over(r, i)" @dblclick="c.k === 'notes' ? noteEdit(p) : dbl($event)"
+                :style="fresh === p.id ? { background: 'color-mix(in srgb, var(--accent) 18%, var(--panel))' } : null">
 
-              <span v-if="c.k === 'name'" class="font-semibold">{{ p.name }}</span>
+              <span v-if="c.k === 'name'" class="inline-flex items-center gap-1 max-w-full">
+                <button type="button" class="icon-btn !size-5 shrink-0 transition-opacity" :class="pinSet.has(p.id) ? 'on text-accent' : 'opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100'" :aria-pressed="pinSet.has(p.id)" :title="pinSet.has(p.id) ? t('profiles.unpin') : t('profiles.pin')" :aria-label="pinSet.has(p.id) ? t('profiles.unpin') : t('profiles.pin')" @click="togglePin(p.id)"><cm-icon name="star" :size="13" :class="pinSet.has(p.id) ? 'fill-current' : ''"/></button>
+                <span class="font-semibold truncate">{{ p.name }}</span>
+              </span>
+
+              <input v-else-if="c.k === 'notes' && ne.id === p.id" id="note-edit" class="input !h-6 !text-[12px] w-full" v-model="ne.val" maxlength="2000" autocomplete="off" :aria-label="t('profiles.col.notes')" :title="t('profiles.notesEditHint')"
+                     @keydown.enter.prevent="noteSave(p)" @keydown.esc.stop.prevent="ne.id = null" @blur="noteSave(p)">
+              <span v-else-if="c.k === 'notes'" :class="p.notes ? '' : 'text-faint'">{{ p.notes ? notePreview(p.notes) : '—' }}</span>
+
+              <span v-else-if="c.k === 'ws'" class="inline-flex items-center gap-1 max-w-full">
+                <button v-if="p.running?.ws" type="button" class="icon-btn !size-5 shrink-0" :title="t('profiles.copyWs')" :aria-label="t('profiles.copyWs')" @click="copySnippet(p)"><cm-icon name="copy" :size="13"/></button>
+                <span class="truncate" :class="raw(c, p) === '—' ? 'text-faint' : ''">{{ raw(c, p) }}</span>
+              </span>
 
               <cm-org-tags v-else-if="c.k === 'tags'" :id="p.id"/>
 
@@ -632,6 +832,7 @@ CM.pages.profiles = {
                 <template v-else>
                   <span class="dot" :class="p.running ? 'bg-ok animate-pulse-ring' : ''"></span>
                   <span :class="p.running ? 'text-ink' : 'text-muted'">{{ raw(c, p) }}</span>
+                  <span v-if="failed[p.id] && !p.running" class="badge bad" :title="failed[p.id]">{{ t('profiles.failedStart') }}</span>
                 </template>
               </span>
 
@@ -670,18 +871,12 @@ CM.pages.profiles = {
               <button v-if="p.running" type="button" class="btn btn-stop" :disabled="!!busy[p.id]" @click="act('stop', p.id)">
                 <span v-if="busy[p.id]" class="spin"></span><template v-else><cm-icon name="stop" :size="11"/></template> {{ t('profiles.stop') }}
               </button>
-              <button v-else type="button" class="btn btn-start" :disabled="!!busy[p.id] || !o.providerAvailable" :title="o.providerAvailable ? '' : hint" @click="act('start', p.id)">
+              <button v-else type="button" class="btn btn-start" :disabled="!!busy[p.id] || !o.providerAvailable" :title="o.providerAvailable ? '' : hint" @click="startRow(p)">
                 <span v-if="busy[p.id]" class="spin"></span><template v-else><cm-icon name="play" :size="12"/></template> {{ t('profiles.start') }}
               </button>
               <span class="row-acts ml-1.5">
                 <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id]" :title="t('profiles.edit')" :aria-label="t('profiles.edit')" @click="edit.id = p.id"><cm-icon name="pencil" :size="15"/></button>
-                <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id]" :title="t('transfer.export')" :aria-label="t('transfer.export')" @click="xfer.exp = p"><cm-icon name="download" :size="15"/></button>
-                <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id]" :title="t('transfer.clone')" :aria-label="t('transfer.clone')" @click="xfer.clone = p"><cm-icon name="duplicate" :size="15"/></button>
-                <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id] || !!p.running" :title="p.running ? t('cookies.running') : t('cookies.title', { name: p.name })" :aria-label="t('cookies.title', { name: p.name })" @click="cookies.id = p.id"><cm-icon name="cookie" :size="15"/></button>
-                <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id]" :title="t('tpl.prof.extBtn')" :aria-label="t('tpl.prof.extBtn')" @click="tplx.ext = p"><cm-icon name="puzzle" :size="15"/></button>
-                <button type="button" class="icon-btn !size-6" :disabled="!!busy[p.id]" :title="t('tpl.prof.starTitle')" :aria-label="t('tpl.prof.starTitle')" @click="tplx.save = p"><cm-icon name="star" :size="15"/></button>
-                <span class="sep"></span>
-                <button type="button" class="icon-btn !size-6 danger" :disabled="!!busy[p.id]" :title="t('profiles.delete')" :aria-label="t('profiles.delete')" @click="openDel(p)"><cm-icon name="trash" :size="15"/></button>
+                <button type="button" data-more class="icon-btn !size-6" :class="{ on: menu.id === p.id }" :disabled="!!busy[p.id]" aria-haspopup="menu" :aria-expanded="menu.id === p.id" :title="t('profiles.more')" :aria-label="t('profiles.more')" @click="openMenu(p, $event)"><cm-icon name="more" :size="15"/></button>
               </span>
             </td>
           </tr>
@@ -695,25 +890,27 @@ CM.pages.profiles = {
         <cm-field :label="t('profiles.name')">
           <input ref="nameInput" class="input" v-model="dlg.name" maxlength="80" autocomplete="off" :placeholder="t('profiles.namePlaceholder')">
         </cm-field>
-        <cm-field :label="t('profiles.os')" :hint="t('profiles.fpOnce')">
+        <cm-field :label="t('profiles.os')" :hint="t('profiles.osHint') + ' ' + t('profiles.fpOnce')">
           <select class="input" v-model="dlg.os"><option v-for="x in OSES" :key="x.k" :value="x.k">{{ x.t }}</option></select>
         </cm-field>
-        <cm-field :label="t('profiles.createProxy')" :hint="t('profiles.createProxyHint')">
+        <cm-field :label="t('profiles.createProxy')" :hint="dlg.proxyId === '' ? '' : t('profiles.createProxyHint')">
           <select class="input" v-model="dlg.proxyId">
             <option value="">{{ noProxy() }}</option>
             <option v-for="x in proxies" :key="x.id" :value="String(x.id)">#{{ x.id }} {{ x.label }}{{ x.geo ? ' · ' + x.geo.countryCode : '' }}</option>
             <option value="new">{{ t('proxies.newOption') }}</option>
           </select>
         </cm-field>
+        <div v-if="dlg.proxyId === ''" class="banner info !my-0"><cm-icon name="info" class="shrink-0 mt-0.5"/><div>{{ t('profiles.ownIp') }}</div></div>
         <cm-field v-if="dlg.proxyId === 'new'" :label="t('proxies.newLine')" :hint="t('proxies.newLineHint')">
           <input class="input mono" v-model="dlg.proxyLine" placeholder="1.2.3.4:8080:user:pass" autocomplete="off" spellcheck="false">
         </cm-field>
       </form>
       <template #footer>
+        <button type="button" class="btn-plain btn mr-auto" :disabled="dlg.busy" @click="createMany">{{ t('profiles.createMany') }}</button>
         <button type="button" class="btn" :disabled="dlg.busy" @click="dlg.open = false">{{ t('common.cancel') }}</button>
-        <button type="button" class="btn" :disabled="dlg.busy || !dlg.name.trim() || (dlg.proxyId === 'new' && !dlg.proxyLine.trim())" @click="create(true)">{{ t('profiles.createEdit') }}</button>
-        <button type="submit" form="create-profile" class="btn btn-primary" :disabled="dlg.busy || !dlg.name.trim() || (dlg.proxyId === 'new' && !dlg.proxyLine.trim())">
-          <template v-if="dlg.busy"><span class="spin"></span> {{ t('profiles.creating') }}</template><template v-else>{{ t('common.create') }}</template>
+        <button type="submit" form="create-profile" class="btn" :disabled="dlg.busy || !dlg.name.trim() || (dlg.proxyId === 'new' && !dlg.proxyLine.trim())">{{ t('common.create') }}</button>
+        <button type="button" class="btn btn-primary" :disabled="dlg.busy || !dlg.name.trim() || (dlg.proxyId === 'new' && !dlg.proxyLine.trim())" @click="create(true)">
+          <template v-if="dlg.busy"><span class="spin"></span> {{ t('profiles.creating') }}</template><template v-else>{{ t('profiles.createStart') }}</template>
         </button>
       </template>
     </cm-dialog>
@@ -722,6 +919,28 @@ CM.pages.profiles = {
     <cm-profile-form :open="!!editing" :profile="editing" @close="edit.id = null" @saved="load()"/>
     <cm-cookies :profile="cookiesFor" @close="cookies.id = null"/>
     <cm-tpl-dialogs :ext-profile="tplx.ext" :save-profile="tplx.save" @close-ext="tplx.ext = null" @close-save="tplx.save = null"/>
+
+    <!-- ===== row "more" menu ===== -->
+    <div v-if="menuP" id="row-menu" role="menu" class="mat-popover fixed z-40 w-[200px] border border-line rounded-l p-1 flex flex-col animate-pop" :style="{ left: menu.x + 'px', top: menu.y + 'px' }">
+      <button type="button" role="menuitem" class="btn btn-plain !justify-start !w-full" @click="menuDo(p => xfer.exp = p)"><cm-icon name="download" :size="14"/> {{ t('transfer.export') }}</button>
+      <button type="button" role="menuitem" class="btn btn-plain !justify-start !w-full" @click="menuDo(p => xfer.clone = p)"><cm-icon name="duplicate" :size="14"/> {{ t('transfer.clone') }}</button>
+      <button type="button" role="menuitem" class="btn btn-plain !justify-start !w-full" :disabled="!!menuP.running" :title="menuP.running ? t('cookies.running') : ''" @click="menuDo(p => cookies.id = p.id)"><cm-icon name="cookie" :size="14"/> {{ t('cookies.title', { name: menuP.name }) }}</button>
+      <button type="button" role="menuitem" class="btn btn-plain !justify-start !w-full" @click="menuDo(p => tplx.ext = p)"><cm-icon name="puzzle" :size="14"/> {{ t('tpl.prof.extBtn') }}</button>
+      <button type="button" role="menuitem" class="btn btn-plain !justify-start !w-full" @click="menuDo(p => tplx.save = p)"><cm-icon name="star" :size="14"/> {{ t('tpl.prof.starTitle') }}</button>
+      <div class="h-px bg-line my-1"></div>
+      <button type="button" role="menuitem" class="btn btn-plain !justify-start !w-full !text-bad" @click="menuDo(p => openDel(p))"><cm-icon name="trash" :size="14"/> {{ t('profiles.delete') }}</button>
+    </div>
+
+    <!-- ===== pre-launch guard ===== -->
+    <cm-dialog :open="!!guard.p" :title="guard.p ? t('profiles.guard.title', { name: guard.p.name }) : ''" icon="alert" :busy="guard.busy" :width="420" @close="guard.p = null">
+      <div class="banner !my-0"><cm-icon name="alert" class="shrink-0 mt-0.5"/><div>{{ guard.p ? t('profiles.guard.' + guardKind(guard.p)) : '' }}</div></div>
+      <label class="flex items-center gap-2 text-[12.5px] text-muted cursor-pointer"><input type="checkbox" class="m-0" v-model="guard.dont">{{ t('profiles.guard.dontAsk') }}</label>
+      <template #footer>
+        <button type="button" class="btn" :disabled="guard.busy" @click="guard.p = null">{{ t('common.cancel') }}</button>
+        <button type="button" class="btn" :disabled="guard.busy" @click="guardGo(false)">{{ t('profiles.guard.anyway') }}</button>
+        <button v-if="guard.p?.assigned" type="button" class="btn btn-primary" :disabled="guard.busy" @click="guardGo(true)"><span v-if="guard.busy" class="spin"></span> {{ t('profiles.guard.checkStart') }}</button>
+      </template>
+    </cm-dialog>
 
     <!-- ===== delete ===== -->
     <cm-dialog :open="!!del.p" :title="del.p ? t('profiles.deleteTitle', { name: del.p.name }) : ''" icon="trash" :busy="del.busy" @close="del.p = null">

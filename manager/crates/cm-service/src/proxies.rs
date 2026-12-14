@@ -56,7 +56,7 @@ pub struct LineError {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportReport {
-    /// Non-empty = the whole list was rejected and nothing was saved.
+    /// Lines that are not valid proxies; they are not saved, the valid lines are.
     pub rejected: Vec<LineError>,
     pub created: Vec<ProxyView>,
     /// 1-based line numbers of exact duplicates (already stored, or repeated in the list).
@@ -236,9 +236,14 @@ fn split_host_port(s: &str) -> Result<(String, u16), &'static str> {
 
 /// One import line. Accepted:
 /// `[scheme://][user[:pass]@]host:port` (IPv6 in brackets, credentials percent-encoded) and the
-/// legacy `host:port:user:pass`. Bare = HTTP. Paths/queries/fragments are rejected.
+/// legacy `host:port:user:pass`, each optionally followed by `[https://change-ip-link]`. Bare = HTTP. Paths/queries/fragments are rejected.
 fn parse_line(line: &str) -> Result<NewProxy, &'static str> {
     let line = line.trim();
+    // Optional trailing `[https://change-ip-link]` (a `[` followed by a scheme; an IPv6 host is `[v6]:port`).
+    let (line, rotate) = match line.strip_suffix(']').and_then(|l| l.rsplit_once('[')) {
+        Some((head, url)) if url.contains("://") => (head.trim_end(), Some(valid_rotate_url(url.trim())?)),
+        _ => (line, None),
+    };
     let (scheme, rest) = match line.split_once("://") {
         Some((s, r)) => (ProxyScheme::parse(s).ok_or("bad-scheme")?, r),
         None => (ProxyScheme::Http, line),
@@ -247,7 +252,7 @@ fn parse_line(line: &str) -> Result<NewProxy, &'static str> {
     if rest.rsplit('@').next().is_some_and(|h| h.contains(['/', '?', '#'])) {
         return Err("has-path");
     }
-    let mut p = NewProxy { scheme, ..Default::default() };
+    let mut p = NewProxy { scheme, rotate_url: rotate, ..Default::default() };
     if let Some((userinfo, hostport)) = rest.rsplit_once('@') {
         let (u, pw) = match userinfo.split_once(':') {
             Some((u, pw)) => (u, Some(pw)),
@@ -270,9 +275,9 @@ fn parse_line(line: &str) -> Result<NewProxy, &'static str> {
     normalize(p)
 }
 
-/// Parse a whole list; `Err` lists every bad line (1-based, blank lines and `#` comments skipped).
+/// Parse a whole list into good lines and bad lines (1-based, blank lines and `#` comments skipped).
 #[allow(clippy::type_complexity)]
-fn parse_list(text: &str) -> Result<Result<Vec<(usize, NewProxy)>, Vec<LineError>>> {
+fn parse_list(text: &str) -> Result<(Vec<(usize, NewProxy)>, Vec<LineError>)> {
     if text.chars().count() > IMPORT_MAX_CHARS {
         return invalid(format!("list too long (max {IMPORT_MAX_CHARS} characters)"));
     }
@@ -291,7 +296,7 @@ fn parse_list(text: &str) -> Result<Result<Vec<(usize, NewProxy)>, Vec<LineError
             Err(code) => bad.push(LineError { line: n, code }),
         }
     }
-    Ok(if bad.is_empty() { Ok(good) } else { Err(bad) })
+    Ok((good, bad))
 }
 
 fn same_entry(a: &NewProxy, b: &NewProxy) -> bool {
@@ -383,12 +388,9 @@ impl Manager {
         Ok(())
     }
 
-    /// Import a pasted list. The whole list is validated first; any bad line → nothing is saved.
+    /// Import a pasted list. Valid lines are saved; bad lines come back in `rejected` (with their numbers).
     pub async fn import_proxies(&self, text: &str) -> Result<ImportReport> {
-        let parsed = match parse_list(text)? {
-            Ok(v) => v,
-            Err(rejected) => return Ok(ImportReport { rejected, created: vec![], skipped: vec![] }),
-        };
+        let (parsed, rejected) = parse_list(text)?;
         let mut known: Vec<NewProxy> = self
             .d
             .proxies
@@ -414,7 +416,7 @@ impl Manager {
             created.push(self.proxy_view(&self.d.proxies.insert(&p).await?));
             known.push(p);
         }
-        Ok(ImportReport { rejected: vec![], created, skipped })
+        Ok(ImportReport { rejected, created, skipped })
     }
 
     /// Check proxy `id` through itself. `fresh = false` reuses a recent stored check.
@@ -656,10 +658,11 @@ mod tests {
     }
 
     #[test]
-    fn list_is_all_or_nothing_and_limited() {
-        let r = parse_list("ok.example:1\n\n# c\nbad\nsocks9://x:1").unwrap().unwrap_err();
-        assert_eq!(r, vec![LineError { line: 4, code: "bad-format" }, LineError { line: 5, code: "bad-scheme" }]);
-        assert_eq!(parse_list("a:1\nb:2").unwrap().unwrap().len(), 2);
+    fn list_splits_good_and_bad_lines_and_is_limited() {
+        let (good, bad) = parse_list("ok.example:1\n\n# c\nbad\nsocks9://x:1").unwrap();
+        assert_eq!(bad, vec![LineError { line: 4, code: "bad-format" }, LineError { line: 5, code: "bad-scheme" }]);
+        assert_eq!(good.len(), 1);
+        assert_eq!(parse_list("a:1\nb:2").unwrap().0.len(), 2);
         assert!(parse_list("\n\n").is_err());
         assert!(parse_list(&"a:1\n".repeat(IMPORT_MAX_LINES + 1)).is_err());
     }

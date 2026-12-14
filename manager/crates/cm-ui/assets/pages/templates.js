@@ -14,7 +14,13 @@ I18N.add({
     'tpl.intro': 'A template keeps reusable settings, never a machine: every profile made from it pins its own new hardware fingerprint.',
     'tpl.new': 'New template',
     'tpl.emptyTitle': 'No templates yet',
-    'tpl.empty': 'No templates yet. Create one here, or use the star button on a profile to save its settings.',
+    'tpl.empty': 'Templates let you create many profiles at once with reusable settings. Add the starter templates, create your own, or save a profile as a template.',
+    'tpl.seedStarters': 'Add starter templates',
+    'tpl.seeded': 'Added {n} starter templates',
+    'tpl.presets': 'Starter presets',
+    'tpl.preset.browsing': 'Browsing',
+    'tpl.preset.shopping': 'Shopping',
+    'tpl.preset.social': 'Social',
     'tpl.col.name': 'Name',
     'tpl.col.os': 'OS',
     'tpl.col.settings': 'Settings',
@@ -85,7 +91,13 @@ I18N.add({
     'tpl.intro': 'Template chỉ giữ thiết lập dùng lại, không giữ máy: mỗi profile tạo từ nó tự ghim một fingerprint phần cứng mới.',
     'tpl.new': 'Template mới',
     'tpl.emptyTitle': 'Chưa có template nào',
-    'tpl.empty': 'Chưa có template. Tạo ở đây, hoặc bấm nút ngôi sao ở một profile để lưu thiết lập của nó.',
+    'tpl.empty': 'Template giúp tạo nhiều profile cùng lúc với thiết lập dùng lại. Thêm bộ template mẫu, tự tạo mới, hoặc lưu một profile thành template.',
+    'tpl.seedStarters': 'Thêm template mẫu',
+    'tpl.seeded': 'Đã thêm {n} template mẫu',
+    'tpl.presets': 'Mẫu gợi ý',
+    'tpl.preset.browsing': 'Duyệt web',
+    'tpl.preset.shopping': 'Mua sắm',
+    'tpl.preset.social': 'Mạng xã hội',
     'tpl.col.name': 'Tên',
     'tpl.col.os': 'HĐH',
     'tpl.col.settings': 'Thiết lập',
@@ -155,8 +167,23 @@ I18N.add({
 { // file-local scope: classic scripts share one global scope
 const TPL_OSES = [{ k: 'win', t: 'Windows' }, { k: 'mac', t: 'macOS' }, { k: 'lin', t: 'Linux' }];
 const osName = k => TPL_OSES.find(o => o.k === k)?.t || k;
+const hostOs = () => {
+  const p = (navigator.platform || navigator.userAgent || '').toLowerCase();
+  if (p.includes('mac')) return 'mac';
+  if (p.includes('linux')) return 'lin';
+  return 'win';
+};
 const WEBRTC = ['replace', 'real', 'forward', 'none'];
-const blank = () => ({ id: 0, name: '', os: 'win', startUrl: '', screen: '', window: '', locale: '', timezone: '', webrtc: 'replace', canvas: 'stable', fonts: '', humanize: false, proxyId: null, groupId: null, tags: [], extensions: [] });
+const STARTER_KEY = 'cm.tpl.seeded';
+const blank = () => ({ id: 0, name: '', os: hostOs(), startUrl: '', screen: '', window: '', locale: '', timezone: '', webrtc: 'replace', canvas: 'stable', fonts: '', humanize: false, proxyId: null, groupId: null, tags: [], extensions: [] });
+const starterPresets = () => {
+  const os = hostOs();
+  return [
+    { key: 'browsing', name: t('tpl.preset.browsing'), os, startUrl: 'https://www.google.com', webrtc: 'replace' },
+    { key: 'shopping', name: t('tpl.preset.shopping'), os, startUrl: 'https://www.amazon.com', webrtc: 'replace' },
+    { key: 'social', name: t('tpl.preset.social'), os, startUrl: 'https://www.facebook.com', webrtc: 'replace' },
+  ];
+};
 
 function toForm(tp) {
   const s = tp.settings || {};
@@ -174,17 +201,42 @@ const toggle = (arr, id) => { const i = arr.indexOf(id); if (i >= 0) arr.splice(
 
 CM.pages.templates = {
   setup() {
-    const { ref, reactive, computed, onMounted } = Vue;
+    const { ref, reactive, computed, watch, onMounted } = Vue;
     const tab = ref('templates');
     const loaded = ref(false);
+    const seeding = ref(false);
     const templates = ref([]), extensions = ref([]), proxies = ref([]), tags = ref([]), groups = ref([]), profiles = ref([]);
+    const presets = computed(() => starterPresets());
+
+    async function seedStarters(showToast) {
+      if (seeding.value) return;
+      seeding.value = true;
+      let added = 0;
+      try {
+        try { localStorage.setItem(STARTER_KEY, '1'); } catch (_) { /* storage unavailable */ }
+        for (const p of starterPresets()) {
+          await api('/api/templates', { method: 'POST', body: JSON.stringify(toBody({ ...blank(), name: p.name, os: p.os, startUrl: p.startUrl, webrtc: p.webrtc })) });
+          added++;
+        }
+        templates.value = await api('/api/templates');
+        if (showToast && added) toast(t('tpl.seeded', { n: added }));
+      } catch (e) { toast(e.message, true); }
+      seeding.value = false;
+    }
 
     async function load() {
       try {
         const [tp, ex, px, og, ov] = await Promise.all([api('/api/templates'), api('/api/extensions'), api('/api/proxies'), api('/api/org'), api('/api/overview')]);
         templates.value = tp; extensions.value = ex; proxies.value = px.proxies || []; tags.value = og.tags || []; groups.value = og.groups || []; profiles.value = ov.profiles || [];
+        let alreadySeeded = false;
+        try { alreadySeeded = !!localStorage.getItem(STARTER_KEY); } catch (_) { /* storage unavailable */ }
+        if (!tp.length && !alreadySeeded) await seedStarters(false);
       } catch (e) { toast(t('common.loadFailed', { msg: e.message }), true); }
       loaded.value = true;
+      // "Create many…" from the Profiles create dialog: open the bulk-create dialog on the first template.
+      let want = false;
+      try { want = sessionStorage.getItem('cm.make') === '1'; sessionStorage.removeItem('cm.make'); } catch (_) { /* storage unavailable */ }
+      if (want && templates.value.length) openMake(templates.value[0]);
     }
     onMounted(load);
 
@@ -211,6 +263,7 @@ CM.pages.templates = {
     // ---- template form ----
     const form = reactive({ open: false, busy: false, f: blank() });
     const openForm = tp => { form.f = tp ? toForm(tp) : blank(); form.open = true; };
+    const applyPreset = p => { Object.assign(form.f, { name: p.name, os: p.os, startUrl: p.startUrl, webrtc: p.webrtc }); };
     async function saveForm() {
       if (!form.f.name.trim() || form.busy) return;
       form.busy = true;
@@ -233,6 +286,9 @@ CM.pages.templates = {
     // ---- create profiles ----
     const mk = reactive({ tp: null, busy: false, count: 1, pattern: '', start: 1 });
     const openMake = tp => { Object.assign(mk, { tp, busy: false, count: 1, pattern: tp.name, start: 1 }); };
+    watch(() => mk.count, n => {
+      if (n > 1 && mk.pattern && !mk.pattern.includes('{n}')) mk.pattern = mk.pattern.trim() + ' {n}';
+    });
     async function doMake() {
       mk.busy = true;
       try {
@@ -290,8 +346,8 @@ CM.pages.templates = {
       { key: 'actions', label: '', cls: 'text-right whitespace-nowrap', hcls: 'text-right' },
     ]);
 
-    return { TPL_OSES, WEBRTC, osName, tab, loaded, templates, extensions, proxies, tags, groups, profiles, proxyName, tagOf, tagStyle, groupName, extName, summary, toggle,
-      form, openForm, saveForm, del, doDelete, mk, openMake, doMake, fileInput, uploading, upload, xdel, doDeleteExt, asg, openAssign, doAssign, tplCols, extCols };
+    return { TPL_OSES, WEBRTC, osName, tab, loaded, seeding, presets, seedStarters, templates, extensions, proxies, tags, groups, profiles, proxyName, tagOf, tagStyle, groupName, extName, summary, toggle,
+      form, openForm, applyPreset, saveForm, del, doDelete, mk, openMake, doMake, fileInput, uploading, upload, xdel, doDeleteExt, asg, openAssign, doAssign, tplCols, extCols };
   },
   template: `<cm-page :title="t('nav.templates')" :count="tab === 'templates' ? templates.length : extensions.length">
     <template #tools>
@@ -321,7 +377,10 @@ CM.pages.templates = {
       <cm-table :columns="tplCols" :rows="templates" :loading="!loaded" empty-icon="layers" :empty="t('tpl.emptyTitle')">
         <template #empty>
           <cm-empty icon="layers" :title="t('tpl.emptyTitle')" :body="t('tpl.empty')">
-            <button class="btn btn-primary" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('tpl.new') }}</button>
+            <button type="button" class="btn" :disabled="seeding" @click="seedStarters(true)">
+              <span v-if="seeding" class="spin"></span><cm-icon v-else name="layers" :size="14"/> {{ t('tpl.seedStarters') }}
+            </button>
+            <button type="button" class="btn btn-primary" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('tpl.new') }}</button>
           </cm-empty>
         </template>
         <template #cell-name="{ row }"><div class="font-medium text-ink whitespace-nowrap">{{ row.name }}</div></template>
@@ -398,6 +457,12 @@ CM.pages.templates = {
 
     <cm-dialog :open="form.open" :title="form.f.id ? t('tpl.editTitle') : t('tpl.newTitle')" icon="layers" :busy="form.busy" :width="680" @close="form.open = false">
       <form class="flex flex-col gap-3.5 max-h-[68vh] overflow-auto -mx-1 px-1 py-0.5" @submit.prevent="saveForm">
+        <div v-if="!form.f.id" class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[12px] font-medium text-muted mr-1">{{ t('tpl.presets') }}:</span>
+          <button v-for="p in presets" :key="p.key" type="button" class="chip cursor-pointer hover:border-line2 transition-colors" @click="applyPreset(p)">
+            <cm-icon name="bolt" :size="11"/> {{ p.name }}
+          </button>
+        </div>
         <div>
           <h3 class="section-title">{{ t('tpl.sec.settings') }}</h3>
           <div class="grid grid-cols-2 gap-3 max-sm:grid-cols-1">

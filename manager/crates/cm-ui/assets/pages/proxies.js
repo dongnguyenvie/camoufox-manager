@@ -39,11 +39,20 @@ I18N.add({
     'proxies.newDuplicate': 'This proxy is already in the library; choose it from the list.',
     'proxies.import': 'Import list',
     'proxies.importTitle': 'Import a list',
-    'proxies.importHint': 'One proxy per line (up to 100): host:port, scheme://user:pass@host:port, socks5://[::1]:1080 or host:port:user:pass. Percent-encode special characters in credentials. The whole list is checked before anything is saved.',
+    'proxies.importHint': 'One proxy per line. Lines that are valid are saved; lines we cannot read come back so you can fix them.',
+    'proxies.formats': 'Accepted formats',
+    'proxies.formatsNote': 'Percent-encode special characters in credentials. Add an optional change-IP link at the end of a line in square brackets.',
+    'proxies.formatsRotate': 'with a change-IP link',
+    'proxies.resultSummary': 'Added {n}, skipped {s} duplicates, {r} lines not understood',
+    'proxies.badLines': 'Lines not understood',
+    'proxies.fixHint': 'Fix these lines and retry. Only the lines that failed are kept here.',
+    'proxies.retry': 'Retry these lines',
+    'proxies.done': 'Done',
+    'proxies.autoCheck': 'Checking proxies {done}/{total}',
+    'proxies.autoCheckDone': 'Checked {total} proxies: {ok} working, {bad} failed',
+    'proxies.importFailed': 'Import failed: {msg}',
     'proxies.importDo': 'Import',
-    'proxies.imported': 'Imported {n} proxies, skipped {s} duplicates',
-    'proxies.importRejected': 'Nothing was imported — fix these lines:',
-    'proxies.line': 'Line {n}',
+        'proxies.line': 'Line {n}',
     'proxies.f.name': 'Name',
     'proxies.f.nameHint': 'Optional — defaults to host:port',
     'proxies.f.scheme': 'Protocol',
@@ -135,11 +144,20 @@ I18N.add({
     'proxies.newDuplicate': 'Proxy này đã có trong thư viện, hãy chọn nó trong danh sách.',
     'proxies.import': 'Nhập danh sách',
     'proxies.importTitle': 'Nhập danh sách proxy',
-    'proxies.importHint': 'Mỗi dòng một proxy (tối đa 100): host:port, scheme://user:pass@host:port, socks5://[::1]:1080 hoặc host:port:user:pass. Ký tự đặc biệt trong tài khoản cần mã hoá phần trăm. Cả danh sách được kiểm tra trước khi lưu.',
+    'proxies.importHint': 'Mỗi dòng một proxy. Dòng hợp lệ được lưu ngay; dòng không đọc được sẽ hiện lại để bạn sửa.',
+    'proxies.formats': 'Định dạng được hỗ trợ',
+    'proxies.formatsNote': 'Ký tự đặc biệt trong tài khoản cần mã hoá phần trăm. Có thể thêm link đổi IP ở cuối dòng, đặt trong ngoặc vuông.',
+    'proxies.formatsRotate': 'kèm link đổi IP',
+    'proxies.resultSummary': 'Đã thêm {n}, bỏ qua {s} dòng trùng, {r} dòng không đọc được',
+    'proxies.badLines': 'Các dòng không đọc được',
+    'proxies.fixHint': 'Sửa các dòng này rồi thử lại. Chỉ còn lại những dòng bị lỗi.',
+    'proxies.retry': 'Thử lại các dòng này',
+    'proxies.done': 'Xong',
+    'proxies.autoCheck': 'Đang kiểm tra proxy {done}/{total}',
+    'proxies.autoCheckDone': 'Đã kiểm tra {total} proxy: {ok} dùng được, {bad} lỗi',
+    'proxies.importFailed': 'Nhập thất bại: {msg}',
     'proxies.importDo': 'Nhập',
-    'proxies.imported': 'Đã nhập {n} proxy, bỏ qua {s} dòng trùng',
-    'proxies.importRejected': 'Chưa nhập gì — hãy sửa các dòng sau:',
-    'proxies.line': 'Dòng {n}',
+        'proxies.line': 'Dòng {n}',
     'proxies.f.name': 'Tên',
     'proxies.f.nameHint': 'Tuỳ chọn — mặc định là host:port',
     'proxies.f.scheme': 'Giao thức',
@@ -214,6 +232,97 @@ async function proxyFromLine(line) {
   if (hit.length === 1) return hit[0].id;
   throw new Error(t('proxies.newDuplicate'));
 }
+
+/* The "assign proxies in order" dialog, shared by the Proxies page and the profile bulk bar.
+   Props: `open`, `profileIds` (profiles to pre-select, optional). Emits `close` and `done` (after
+   the assignment was applied). It loads the profiles and the proxy library itself when it opens. */
+CM.components.CmAssignSeq = {
+  props: { open: Boolean, profileIds: { type: Array, default: () => [] } },
+  emits: ['close', 'done'],
+  setup(props, { emit }) {
+    const profiles = Vue.ref([]), proxies = Vue.ref([]);
+    const seq = Vue.reactive({ busy: false, profiles: [], proxies: [], result: null });
+    const why = r => t('proxies.why.' + r);
+    const closed = Vue.computed(() => profiles.value.filter(p => !p.running));
+    async function open() {
+      Object.assign(seq, { busy: false, profiles: [], proxies: [], result: null });
+      try {
+        const [ov, px] = await Promise.all([api('/api/overview'), api('/api/proxies')]);
+        profiles.value = ov.profiles.map(p => ({ id: p.id, name: p.name, running: !!p.running }));
+        proxies.value = px.proxies;
+        const ok = new Set(profiles.value.filter(p => !p.running).map(p => p.id));
+        seq.profiles = props.profileIds.filter(id => ok.has(id));
+      } catch (e) { toast(t('common.loadFailed', { msg: e.message }), true); }
+    }
+    Vue.watch(() => props.open, v => { if (v) open(); }, { immediate: true });
+    function pick(list, id) {
+      const i = list.indexOf(id);
+      if (i >= 0) list.splice(i, 1); else list.push(id);
+      seq.result = null;
+    }
+    const nameOf = id => profiles.value.find(p => p.id === id)?.name || id;
+    const proxyName = id => proxies.value.find(p => p.id === id)?.name || '#' + id;
+    async function runSeq(dryRun) {
+      seq.busy = true;
+      try {
+        const body = { profileIds: seq.profiles, proxyIds: seq.proxies.length ? seq.proxies : null, dryRun };
+        const r = await api('/api/proxies/assign-sequence', { method: 'POST', body: JSON.stringify(body) });
+        if (dryRun) seq.result = r;
+        else { toast(t('proxies.seqDone', { n: r.pairs.filter(p => p.applied).length })); emit('close'); emit('done'); }
+      } catch (e) { toast(e.message, true); }
+      seq.busy = false;
+    }
+    return { seq, profiles, proxies, closed, why, pick, nameOf, proxyName, runSeq };
+  },
+  template: `<div>
+    <cm-dialog :open="open" :title="t('proxies.seqTitle')" icon="link" :busy="seq.busy" :width="720" @close="$emit('close')">
+      <p class="m-0 text-[12.5px] text-muted">{{ t('proxies.seqHint') }}</p>
+      <div class="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+        <div>
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <span class="text-[12px] font-semibold text-muted">{{ t('proxies.seqProfiles') }} <span class="tabular-nums text-faint">({{ seq.profiles.length }})</span></span>
+            <button v-if="seq.profiles.length" type="button" class="btn btn-plain btn-sm !h-5 !px-1.5 text-muted" @click="seq.profiles = []; seq.result = null">{{ t('proxies.seqClear') }}</button>
+          </div>
+          <div class="max-h-[220px] overflow-auto bg-panel border border-line rounded-m">
+            <button v-for="p in closed" :key="p.id" type="button" @click="pick(seq.profiles, p.id)" class="w-full flex items-center gap-2.5 px-3 py-1.5 text-[13px] text-left bg-transparent border-0 border-b border-line last:border-0 cursor-pointer hover:bg-hover" :class="seq.profiles.includes(p.id) ? 'font-medium text-ink' : 'text-ink'">
+              <span class="inline-grid place-items-center size-5 rounded-full text-[11px] tabular-nums shrink-0" :class="seq.profiles.includes(p.id) ? 'bg-accent text-white font-semibold' : 'border border-line2 text-faint'">{{ seq.profiles.includes(p.id) ? seq.profiles.indexOf(p.id) + 1 : '' }}</span>
+              <span class="truncate">{{ p.name }}</span>
+            </button>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5 px-1">
+            <span class="text-[12px] font-semibold text-muted">{{ t('proxies.seqProxies') }} <span class="tabular-nums text-faint">({{ seq.proxies.length || proxies.length }})</span></span>
+            <button v-if="seq.proxies.length" type="button" class="btn btn-plain btn-sm !h-5 !px-1.5 text-muted" @click="seq.proxies = []; seq.result = null">{{ t('proxies.seqClear') }}</button>
+          </div>
+          <div class="max-h-[220px] overflow-auto bg-panel border border-line rounded-m">
+            <button v-for="p in proxies" :key="p.id" type="button" @click="pick(seq.proxies, p.id)" class="w-full flex items-center gap-2.5 px-3 py-1.5 text-[13px] text-left bg-transparent border-0 border-b border-line last:border-0 cursor-pointer hover:bg-hover" :class="seq.proxies.includes(p.id) ? 'font-medium text-ink' : 'text-ink'">
+              <span class="inline-grid place-items-center size-5 rounded-full text-[11px] tabular-nums shrink-0" :class="seq.proxies.includes(p.id) ? 'bg-accent text-white font-semibold' : 'border border-line2 text-faint'">{{ seq.proxies.includes(p.id) ? seq.proxies.indexOf(p.id) + 1 : '' }}</span>
+              <span class="flex-1 truncate">{{ p.name }}</span>
+              <span v-if="p.geo?.ip" class="font-mono text-faint text-[11.5px]">{{ p.geo.ip }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div v-if="seq.result" class="text-[12.5px] bg-panel border border-line rounded-m p-3 flex flex-col gap-1.5 max-h-[160px] overflow-auto">
+        <div v-for="p in seq.result.pairs" :key="p.profileId" class="flex items-center gap-2">
+          <span class="truncate">{{ nameOf(p.profileId) }}</span>
+          <cm-icon name="arrow-right" :size="13" class="text-faint shrink-0"/>
+          <span v-if="p.proxyId" class="font-medium text-ink truncate">{{ proxyName(p.proxyId) }}</span>
+          <span v-else class="badge bad">{{ why(p.reason) }}</span>
+        </div>
+        <div v-if="seq.result.skippedProxies.length" class="text-faint text-[12px] pt-1 border-t border-line">{{ t('proxies.seqSkippedIp', { n: seq.result.skippedProxies.length }) }}</div>
+      </div>
+      <template #footer>
+        <button class="btn" :disabled="seq.busy" @click="seq.open = false">{{ t('common.cancel') }}</button>
+        <button class="btn" :disabled="seq.busy || !seq.profiles.length" :title="seq.profiles.length ? '' : t('proxies.seqNeed')" @click="runSeq(true)">{{ t('proxies.seqPreview') }}</button>
+        <button class="btn btn-primary" :disabled="seq.busy || !seq.result" @click="runSeq(false)">
+          <span v-if="seq.busy" class="spin"></span><template v-else>{{ t('proxies.seqApply') }}</template>
+        </button>
+      </template>
+    </cm-dialog>
+  </div>`,
+};
 
 /* ctx = { load } — reload callback of the page that uses it. */
 function useProxies(ctx) {
@@ -330,19 +439,46 @@ CM.pages.proxies = {
       del.busy = false;
     }
 
-    /* ---- import ---- */
-    const imp = Vue.reactive({ open: false, busy: false, text: '', rejected: [] });
-    async function doImport() {
-      imp.busy = true; imp.rejected = [];
+    /* ---- import: valid lines are saved, bad lines come back to fix; new proxies are checked ---- */
+    const imp = Vue.reactive({ open: false, busy: false, text: '', result: null, bad: [], fix: '', check: null });
+    function openImport() { Object.assign(imp, { open: true, busy: false, text: '', result: null, bad: [], fix: '', check: null }); }
+    const FORMATS = ['host:port', 'host:port:user:pass', 'user:pass@host:port', 'socks5://user:pass@host:port', 'socks5://[::1]:1080', 'host:port [https://example.com/change-ip?key=…]'];
+    async function doImport(retry) {
+      const text = retry ? imp.fix : imp.text;
+      imp.busy = true;
       try {
-        const r = await fetch('/api/proxies/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: imp.text }) });
+        const r = await fetch('/api/proxies/import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
         const j = await r.json().catch(() => ({}));
-        if (j.rejected && j.rejected.length) imp.rejected = j.rejected;
-        else if (!r.ok) throw new Error(j.error || r.statusText);
-        else { imp.open = false; imp.text = ''; toast(t('proxies.imported', { n: j.created.length, s: j.skipped.length })); load(); }
-      } catch (e) { toast(e.message, true); }
+        if (!r.ok) throw new Error(j.error || r.statusText);
+        const lines = text.split('\n');
+        const prev = retry && imp.result ? imp.result : { added: 0, skipped: 0 };
+        imp.result = { added: prev.added + j.created.length, skipped: prev.skipped + j.skipped.length };
+        imp.bad = j.rejected.map(x => ({ line: x.line, code: x.code, text: (lines[x.line - 1] || '').trim() }));
+        imp.fix = imp.bad.map(x => x.text).join('\n');
+        load();
+        if (j.created.length) autoCheck(j.created.map(p => p.id));
+      } catch (e) { toast(t('proxies.importFailed', { msg: e.message }), true); }
       imp.busy = false;
     }
+    async function autoCheck(ids) {
+      const c = imp.check = { done: 0, total: ids.length, ok: 0, bad: 0, running: true };
+      for (const id of ids) {
+        try { await api(`/api/proxies/${id}/check`, { method: 'POST' }); c.ok++; } catch (_) { c.bad++; }
+        c.done++;
+      }
+      c.running = false;
+      load();
+    }
+
+    /* Deep link #/proxies/import (e.g. from the setup card) opens the import dialog, then the hash is reset
+       to #/proxies so the link works again. */
+    function routeImport() {
+      if (location.hash.replace(/\/+$/, '') !== '#/proxies/import') return;
+      history.replaceState(null, '', '#/proxies');
+      openImport();
+    }
+    Vue.onMounted(() => { routeImport(); window.addEventListener('hashchange', routeImport); });
+    Vue.onBeforeUnmount(() => window.removeEventListener('hashchange', routeImport));
 
     /* ---- assign one proxy to many profiles ---- */
     const asg = Vue.reactive({ open: false, busy: false, p: null, sel: [] });
@@ -360,30 +496,13 @@ CM.pages.proxies = {
       asg.busy = false;
     }
 
-    /* ---- assign a list in order ---- */
-    const seq = Vue.reactive({ open: false, busy: false, profiles: [], proxies: [], result: null });
-    function openSeq() { Object.assign(seq, { open: true, profiles: [], proxies: [], result: null }); }
-    function pick(list, id) {
-      const i = list.indexOf(id);
-      if (i >= 0) list.splice(i, 1); else list.push(id);
-      seq.result = null;
-    }
-    const nameOf = id => profiles.value.find(p => p.id === id)?.name || id;
-    const proxyName = id => px.proxies.value.find(p => p.id === id)?.name || '#' + id;
-    async function runSeq(dryRun) {
-      seq.busy = true;
-      try {
-        const body = { profileIds: seq.profiles, proxyIds: seq.proxies.length ? seq.proxies : null, dryRun };
-        const r = await api('/api/proxies/assign-sequence', { method: 'POST', body: JSON.stringify(body) });
-        if (dryRun) seq.result = r;
-        else { toast(t('proxies.seqDone', { n: r.pairs.filter(p => p.applied).length })); seq.open = false; load(); }
-      } catch (e) { toast(e.message, true); }
-      seq.busy = false;
-    }
+    /* ---- assign a list in order (dialog is CM.components.CmAssignSeq) ---- */
+    const seq = Vue.reactive({ open: false });
+    function openSeq() { seq.open = true; }
 
     return { ...px, loaded, q, checkingAll, checkAll, columns, rows, fmt, schemes, why, profiles, closed,
-      form, openForm, saveForm, del, doDelete, imp, doImport, asg, openAssign, toggleAll, doAssign,
-      seq, openSeq, pick, nameOf, proxyName, runSeq };
+      form, openForm, saveForm, del, doDelete, imp, openImport, doImport, FORMATS, asg, openAssign, toggleAll, doAssign,
+      seq, openSeq };
   },
   template: `<cm-page :title="t('nav.proxies')" :count="proxies.length">
     <template #tools>
@@ -398,14 +517,14 @@ CM.pages.proxies = {
         <span v-if="checkingAll" class="spin"></span><cm-icon v-else name="refresh" :size="16"/>
       </button>
       <button class="btn" @click="openSeq()" :disabled="!proxies.length || !profiles.length"><cm-icon name="link" :size="14"/> {{ t('proxies.seq') }}</button>
-      <button class="btn" @click="imp.open = true"><cm-icon name="upload" :size="14"/> {{ t('proxies.import') }}</button>
+      <button class="btn" @click="openImport()"><cm-icon name="upload" :size="14"/> {{ t('proxies.import') }}</button>
       <button class="btn btn-primary" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('proxies.add') }}</button>
     </template>
     <p class="m-0 mb-3 text-[12.5px] text-muted">{{ t('proxies.intro') }}</p>
     <cm-table :columns="columns" :rows="rows" :loading="!loaded" empty-icon="network" :empty="t('proxies.empty')">
       <template #empty>
         <cm-empty v-if="!proxies.length" icon="network" :title="t('proxies.empty')" :body="t('proxies.emptyBody')">
-          <button class="btn" @click="imp.open = true"><cm-icon name="upload" :size="14"/> {{ t('proxies.import') }}</button>
+          <button class="btn" @click="openImport()"><cm-icon name="upload" :size="14"/> {{ t('proxies.import') }}</button>
           <button class="btn btn-primary" @click="openForm()"><cm-icon name="plus" :size="14"/> {{ t('proxies.add') }}</button>
         </cm-empty>
         <cm-empty v-else icon="search" :title="t('proxies.noMatch')" :body="t('proxies.noMatchBody')"/>
@@ -503,19 +622,44 @@ CM.pages.proxies = {
     </cm-dialog>
 
     <cm-dialog :open="imp.open" :title="t('proxies.importTitle')" icon="upload" :busy="imp.busy" :width="560" @close="imp.open = false">
-      <p class="m-0 text-[12.5px] text-muted">{{ t('proxies.importHint') }}</p>
-      <textarea class="input mono min-h-[150px] w-full" v-model="imp.text" spellcheck="false" autocomplete="off" placeholder="proxy.example:8080&#10;socks5://user:password@proxy.example:1080"></textarea>
-      <div v-if="imp.rejected.length" class="banner bad !mb-0">
-        <cm-icon name="alert" :size="16" class="shrink-0 mt-0.5"/>
-        <div class="flex flex-col gap-0.5 text-[12.5px]">
-          <div class="font-semibold">{{ t('proxies.importRejected') }}</div>
-          <div v-for="r in imp.rejected" :key="r.line">{{ t('proxies.line', { n: r.line }) }}: {{ t('proxies.err.' + r.code) }}</div>
+      <template v-if="!imp.result">
+        <p class="m-0 text-[12.5px] text-muted">{{ t('proxies.importHint') }}</p>
+        <details class="text-[12.5px] bg-panel border border-line rounded-m px-3 py-2">
+          <summary class="cursor-pointer font-medium text-ink">{{ t('proxies.formats') }}</summary>
+          <ul class="m-0 mt-2 pl-4 flex flex-col gap-0.5 font-mono text-[12px] text-ink break-all"><li v-for="f in FORMATS" :key="f">{{ f }}</li></ul>
+          <p class="m-0 mt-2 text-muted">{{ t('proxies.formatsNote') }}</p>
+        </details>
+        <textarea class="input mono min-h-[150px] w-full" v-model="imp.text" spellcheck="false" autocomplete="off" placeholder="proxy.example:8080&#10;socks5://user:password@proxy.example:1080"></textarea>
+      </template>
+      <template v-else>
+        <div class="banner" :class="imp.bad.length ? '' : 'info'">
+          <cm-icon :name="imp.bad.length ? 'alert' : 'check-circle'" :size="16" class="shrink-0 mt-0.5"/>
+          <div class="text-[12.5px] font-semibold">{{ t('proxies.resultSummary', { n: imp.result.added, s: imp.result.skipped, r: imp.bad.length }) }}</div>
         </div>
-      </div>
+        <div v-if="imp.check" class="flex items-center gap-2 text-[12.5px] text-muted" role="status">
+          <span v-if="imp.check.running" class="spin"></span><cm-icon v-else name="check" :size="14"/>
+          <span v-if="imp.check.running" class="tabular-nums">{{ t('proxies.autoCheck', { done: imp.check.done, total: imp.check.total }) }}</span>
+          <span v-else>{{ t('proxies.autoCheckDone', { total: imp.check.total, ok: imp.check.ok, bad: imp.check.bad }) }}</span>
+        </div>
+        <template v-if="imp.bad.length">
+          <div class="text-[12px] font-semibold text-muted">{{ t('proxies.badLines') }}</div>
+          <div class="max-h-[110px] overflow-auto bg-panel border border-line rounded-m text-[12.5px]">
+            <div v-for="r in imp.bad" :key="r.line" class="px-3 py-1.5 border-b border-line last:border-0 flex gap-2">
+              <span class="text-faint tabular-nums shrink-0">{{ t('proxies.line', { n: r.line }) }}</span>
+              <span class="text-bad">{{ t('proxies.err.' + r.code) }}</span>
+            </div>
+          </div>
+          <p class="m-0 text-[12.5px] text-muted">{{ t('proxies.fixHint') }}</p>
+          <textarea class="input mono min-h-[110px] w-full" v-model="imp.fix" spellcheck="false" autocomplete="off" :aria-label="t('proxies.badLines')"></textarea>
+        </template>
+      </template>
       <template #footer>
-        <button class="btn" :disabled="imp.busy" @click="imp.open = false">{{ t('common.cancel') }}</button>
-        <button class="btn btn-primary" :disabled="imp.busy || !imp.text.trim()" @click="doImport">
+        <button class="btn" :disabled="imp.busy" @click="imp.open = false">{{ imp.result ? t('proxies.done') : t('common.cancel') }}</button>
+        <button v-if="!imp.result" class="btn btn-primary" :disabled="imp.busy || !imp.text.trim()" @click="doImport(false)">
           <span v-if="imp.busy" class="spin"></span><template v-else>{{ t('proxies.importDo') }}</template>
+        </button>
+        <button v-else-if="imp.bad.length" class="btn btn-primary" :disabled="imp.busy || !imp.fix.trim()" @click="doImport(true)">
+          <span v-if="imp.busy" class="spin"></span><template v-else>{{ t('proxies.retry') }}</template>
         </button>
       </template>
     </cm-dialog>
@@ -541,51 +685,6 @@ CM.pages.proxies = {
       </template>
     </cm-dialog>
 
-    <cm-dialog :open="seq.open" :title="t('proxies.seqTitle')" icon="link" :busy="seq.busy" :width="720" @close="seq.open = false">
-      <p class="m-0 text-[12.5px] text-muted">{{ t('proxies.seqHint') }}</p>
-      <div class="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-        <div>
-          <div class="flex items-center justify-between mb-1.5 px-1">
-            <span class="text-[12px] font-semibold text-muted">{{ t('proxies.seqProfiles') }} <span class="tabular-nums text-faint">({{ seq.profiles.length }})</span></span>
-            <button v-if="seq.profiles.length" type="button" class="btn btn-plain btn-sm !h-5 !px-1.5 text-muted" @click="seq.profiles = []; seq.result = null">{{ t('proxies.seqClear') }}</button>
-          </div>
-          <div class="max-h-[220px] overflow-auto bg-panel border border-line rounded-m">
-            <button v-for="p in closed" :key="p.id" type="button" @click="pick(seq.profiles, p.id)" class="w-full flex items-center gap-2.5 px-3 py-1.5 text-[13px] text-left bg-transparent border-0 border-b border-line last:border-0 cursor-pointer hover:bg-hover" :class="seq.profiles.includes(p.id) ? 'font-medium text-ink' : 'text-ink'">
-              <span class="inline-grid place-items-center size-5 rounded-full text-[11px] tabular-nums shrink-0" :class="seq.profiles.includes(p.id) ? 'bg-accent text-white font-semibold' : 'border border-line2 text-faint'">{{ seq.profiles.includes(p.id) ? seq.profiles.indexOf(p.id) + 1 : '' }}</span>
-              <span class="truncate">{{ p.name }}</span>
-            </button>
-          </div>
-        </div>
-        <div>
-          <div class="flex items-center justify-between mb-1.5 px-1">
-            <span class="text-[12px] font-semibold text-muted">{{ t('proxies.seqProxies') }} <span class="tabular-nums text-faint">({{ seq.proxies.length || proxies.length }})</span></span>
-            <button v-if="seq.proxies.length" type="button" class="btn btn-plain btn-sm !h-5 !px-1.5 text-muted" @click="seq.proxies = []; seq.result = null">{{ t('proxies.seqClear') }}</button>
-          </div>
-          <div class="max-h-[220px] overflow-auto bg-panel border border-line rounded-m">
-            <button v-for="p in proxies" :key="p.id" type="button" @click="pick(seq.proxies, p.id)" class="w-full flex items-center gap-2.5 px-3 py-1.5 text-[13px] text-left bg-transparent border-0 border-b border-line last:border-0 cursor-pointer hover:bg-hover" :class="seq.proxies.includes(p.id) ? 'font-medium text-ink' : 'text-ink'">
-              <span class="inline-grid place-items-center size-5 rounded-full text-[11px] tabular-nums shrink-0" :class="seq.proxies.includes(p.id) ? 'bg-accent text-white font-semibold' : 'border border-line2 text-faint'">{{ seq.proxies.includes(p.id) ? seq.proxies.indexOf(p.id) + 1 : '' }}</span>
-              <span class="flex-1 truncate">{{ p.name }}</span>
-              <span v-if="p.geo?.ip" class="font-mono text-faint text-[11.5px]">{{ p.geo.ip }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-      <div v-if="seq.result" class="text-[12.5px] bg-panel border border-line rounded-m p-3 flex flex-col gap-1.5 max-h-[160px] overflow-auto">
-        <div v-for="p in seq.result.pairs" :key="p.profileId" class="flex items-center gap-2">
-          <span class="truncate">{{ nameOf(p.profileId) }}</span>
-          <cm-icon name="arrow-right" :size="13" class="text-faint shrink-0"/>
-          <span v-if="p.proxyId" class="font-medium text-ink truncate">{{ proxyName(p.proxyId) }}</span>
-          <span v-else class="badge bad">{{ why(p.reason) }}</span>
-        </div>
-        <div v-if="seq.result.skippedProxies.length" class="text-faint text-[12px] pt-1 border-t border-line">{{ t('proxies.seqSkippedIp', { n: seq.result.skippedProxies.length }) }}</div>
-      </div>
-      <template #footer>
-        <button class="btn" :disabled="seq.busy" @click="seq.open = false">{{ t('common.cancel') }}</button>
-        <button class="btn" :disabled="seq.busy || !seq.profiles.length" :title="seq.profiles.length ? '' : t('proxies.seqNeed')" @click="runSeq(true)">{{ t('proxies.seqPreview') }}</button>
-        <button class="btn btn-primary" :disabled="seq.busy || !seq.result" @click="runSeq(false)">
-          <span v-if="seq.busy" class="spin"></span><template v-else>{{ t('proxies.seqApply') }}</template>
-        </button>
-      </template>
-    </cm-dialog>
+    <cm-assign-seq :open="seq.open" @close="seq.open = false" @done="load"/>
   </cm-page>`,
 };
