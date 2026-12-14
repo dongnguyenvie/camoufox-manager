@@ -1,4 +1,4 @@
-//! App window: the server runs in-process on 127.0.0.1 (random port unless `CM_PORT` is set),
+//! App window: the server runs in-process on 127.0.0.1 (`CM_PORT`, else the default port, else a random one),
 //! the system webview (WKWebView) opens it. Closing the window stops profiles, then exits.
 
 use crate::{build_manager, env_port};
@@ -19,7 +19,15 @@ pub fn run() -> Result<()> {
     // Start the server first; on a config error show an error page instead of quitting silently.
     let started: Result<(Arc<Manager>, u16)> = rt.block_on(async {
         let app = build_manager()?;
-        let listener = tokio::net::TcpListener::bind(("127.0.0.1", env_port("CM_PORT")?.unwrap_or(0))).await?;
+        // A stable origin keeps the webview's localStorage (pins, column layout, guard choices) across launches:
+        // CM_PORT, else the default port, else (busy) any free port.
+        let listener = match env_port("CM_PORT")? {
+            Some(p) => tokio::net::TcpListener::bind(("127.0.0.1", p)).await?,
+            None => match tokio::net::TcpListener::bind(("127.0.0.1", crate::DEFAULT_PORT)).await {
+                Ok(l) => l,
+                Err(_) => tokio::net::TcpListener::bind(("127.0.0.1", 0)).await?,
+            },
+        };
         let port = listener.local_addr()?.port();
         app.clone().spawn_scheduler(); // phase 10: scheduled runs
         cm_api::sync::start(app.clone()).await; // phase 16: device sync listener
