@@ -294,20 +294,20 @@ const tzOf = p => p.timezone || p.assigned?.geo?.timezone || (p.timezoneByIp ? t
 const storageCol = key => ({ h: key, raw: true, k: 'yn', get: p => p.fp?.storage?.[key], v: p => yn(p.fp?.storage?.[key]) });
 
 const ALL = [
-  { id: 'name', lock: true, h: 'profiles.col.name', w: 140, k: 'name', v: p => p.name },
+  { id: 'name', lock: true, h: 'profiles.col.name', w: 130, k: 'name', v: p => p.name },
   { id: 'status', simple: true, g: 'profiles.group.profile', h: 'profiles.col.status', w: 96, k: 'status', v: p => (p.crashed && !p.running ? t('profiles.status.crashed') : t(p.running ? 'profiles.status.running' : 'profiles.status.stopped')) + (p.lease ? ' · ' + t('profiles.lease', { holder: p.lease.holder }) : '') },
   { id: 'tags', simple: true, h: 'org.col.tags', w: 90, k: 'tags', v: p => CM.orgText.tags(p) },
   { id: 'group', simple: true, h: 'org.col.group', w: 84, k: 'group', v: p => CM.orgText.group(p) },
   { id: 'pid', h: 'profiles.col.id', w: 210, cls: 'mono', v: p => p.id },
-  { id: 'activity', simple: true, h: 'profiles.col.activity', w: 90, s: p => p.running ? Date.now() : Date.parse(p.lastActivity) || 0, v: p => p.running ? t('profiles.activity.running', { ago: fmt.ago(p.running.startedAt) }) : fmt.ago(p.lastActivity) },
+  { id: 'activity', simple: true, h: 'profiles.col.activity', w: 84, s: p => p.running ? Date.now() : Date.parse(p.lastActivity) || 0, v: p => p.running ? t('profiles.activity.running', { ago: fmt.ago(p.running.startedAt) }) : fmt.ago(p.lastActivity) },
   { id: 'os', h: 'profiles.col.os', w: 80, v: p => osName(p.os) },
-  { id: 'proxy', simple: true, g: 'profiles.group.proxy', h: 'profiles.col.proxy', w: 210, k: 'proxy', v: p => p.assigned ? proxyLabel(p.assigned) : t('proxies.none') },
+  { id: 'proxy', simple: true, g: 'profiles.group.proxy', h: 'profiles.col.proxy', w: 176, k: 'proxy', v: p => p.assigned ? proxyLabel(p.assigned) : t('proxies.none') },
   { id: 'type', h: 'profiles.col.type', w: 84, k: 'type', v: p => t(p.assigned ? 'profiles.own' : 'profiles.no') },
   { id: 'exitIp', h: 'profiles.col.exitIp', w: 140, cls: 'mono', v: p => p.assigned ? (p.assigned.geo?.ip || '?') : '—' },
   { id: 'localPort', h: 'profiles.col.localPort', w: 140, cls: 'mono', v: p => p.assigned?.port ? '127.0.0.1:' + p.assigned.port : '—' },
   { id: 'check', dep: 'proxy', h: '', w: 34, k: 'check', cls: '!px-1 !text-center', v: () => '' },
   { id: 'country', simple: true, g: 'profiles.group.region', h: 'profiles.col.country', w: 106, k: 'geo', v: p => p.assigned?.geo ? p.assigned.geo.country : '—' },
-  { id: 'notes', simple: true, h: 'profiles.col.notes', w: 120, k: 'notes', v: p => p.notes || '' },
+  { id: 'notes', simple: true, h: 'profiles.col.notes', w: 180, k: 'notes', v: p => p.notes || '' },
   { id: 'timezone', h: 'profiles.col.timezone', w: 150, cls: 'mono', v: tzOf },
   { id: 'language', h: 'profiles.col.language', w: 80, v: p => p.settings?.locale || langOf(p.fp?.language) },
   { id: 'browser', g: 'profiles.group.fingerprint', h: 'profiles.col.browser', w: 100, v: p => browserOf(p.fp?.userAgent) },
@@ -769,7 +769,7 @@ CM.pages.profiles = {
       <cm-empty v-else-if="o && !view.length" icon="search" :title="t('profiles.noMatch')" :body="t('profiles.noMatchBody')">
         <button v-if="hasFilters" type="button" class="btn" @click="clearAllFilters">{{ t('org.filter.clear') }}</button>
       </cm-empty>
-      <table v-else class="grid-tbl">
+      <table v-else class="grid-tbl" :style="{ width: cols.reduce((n, c) => n + c.w, 194) + 'px' }">
         <colgroup>
           <col style="width:44px"><col v-for="c in cols" :style="{ width: c.w + 'px' }"><col style="width:150px">
         </colgroup>

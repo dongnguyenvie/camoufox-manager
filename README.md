@@ -113,7 +113,7 @@ Data lives in `~/Library/Application Support/camoufox-manager/` (the database is
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `CM_PORT` | `7878` | UI/API port for `serve` and the CLI. The desktop window uses a random port unless this is set. |
+| `CM_PORT` | `7878` | UI/API port for `serve` and the CLI. The desktop window tries this port (7878 by default) and falls back to a random one when it is busy. |
 | `CM_PROXY_BASE_PORT` | `31000` | First local relay port; proxy N uses `base + N - 1`. |
 | `CM_SYNC_PORT` | `7879` | Sync listener on `127.0.0.1` (never serves the UI or `/api`). |
 | `CM_SYNC_HTTPS_PORT` | `8443` | HTTPS port used for `tailscale serve`. |
